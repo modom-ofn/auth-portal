@@ -13,7 +13,7 @@ require (
 	golang.org/x/time v0.16.0
 )
 
-require golang.org/x/crypto v0.59.0
+require golang.org/x/crypto v0.60.0
 
 require (
 	github.com/Azure/go-ntlmssp v0.1.1 // indirect
