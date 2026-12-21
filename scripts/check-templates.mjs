@@ -17,6 +17,12 @@ for (const key of refs) check(key in defaults, 'Missing template variable ' + ke
 for (const key of Object.keys(defaults)) check(refs.has(key), 'Unused template variable ' + key)
 
 // Never print the rendered Compose document or inherit deployment settings.
+const docker = {
+  win32: 'C:/Program Files/Docker/Docker/resources/bin/docker.exe',
+  darwin: '/Applications/Docker.app/Contents/Resources/bin/docker',
+  linux: '/usr/bin/docker'
+}[process.platform]
+check(docker, 'Unsupported Docker installation platform')
 const env = { ...process.env }
 for (const key of refs) delete env[key]
 Object.assign(env, {
@@ -26,7 +32,7 @@ Object.assign(env, {
   ADMIN_BOOTSTRAP_USERS: 'test:test@example.invalid'
 })
 function render(overrides) {
-  const output = execFileSync('docker', ['compose', '--env-file', template, '-f', compose,
+  const output = execFileSync(docker, ['compose', '--env-file', template, '-f', compose,
     'config', '--format', 'json'], { env: { ...env, ...overrides }, encoding: 'utf8' })
   return JSON.parse(output).services
 }
