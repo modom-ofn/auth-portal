@@ -31,12 +31,23 @@ Object.assign(env, {
   DATA_KEY: randomBytes(32).toString('base64'),
   ADMIN_BOOTSTRAP_USERS: 'test:test@example.invalid'
 })
-function render(overrides) {
-  const output = execFileSync(docker, ['compose', '--env-file', template, '-f', compose,
+function render(overrides, files = []) {
+  const output = execFileSync(docker, ['compose', '--env-file', template, '-f', compose, ...files,
     'config', '--format', 'json'], { env: { ...env, ...overrides }, encoding: 'utf8' })
   return JSON.parse(output).services
 }
 const services = render({})
+const stock = services.postgres
+const base = read('postgres/Dockerfile').split(/\s+/)[1]
+check(stock.image === base && !stock.build && !stock.user && stock.networks.authnet !== undefined,
+  'Standard PostgreSQL must use the pinned upstream image on authnet')
+const optional = render({}, ['-f', 'compose.postgres-hardened.yml'])
+const db = optional.postgres
+check(!db.image && db.build && db.user === '999:999' && db.cap_drop.includes('ALL') &&
+  db.security_opt.includes('no-new-privileges:true') && db.environment.POSTGRES_HOST_AUTH_METHOD === 'scram-sha-256' &&
+  Object.keys(db.networks).join() === 'database' && 'database' in optional['auth-portal'].networks,
+  'Optional PostgreSQL isolation or build settings missing')
+check(JSON.stringify(stock.volumes) === JSON.stringify(db.volumes), 'Database volume must be preserved')
 const app = services['auth-portal']
 check(app.image === defaults.AUTH_PORTAL_IMAGE, 'Local image mismatch')
 for (const key of refs) {

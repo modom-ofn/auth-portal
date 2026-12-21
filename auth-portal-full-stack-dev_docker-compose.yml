@@ -1,13 +1,10 @@
 # Run from the repository root. See README for local and published images.
+# Optional database hardening uses compose.postgres-hardened.yml (see docs/upgrade-2.0.8.md).
 services:
   postgres:
-    build: ./postgres
-    user: "999:999"
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    image: postgres:15.20@sha256:dc4093953f104054d485ef4829eb20b7e72d7aec8851de75408333d4002f9dcd
     restart: unless-stopped
     environment:
-      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
       POSTGRES_DB: authportaldb
       POSTGRES_USER: authportal
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set-in-.env}
@@ -45,7 +42,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    networks: [database]
+    networks: [authnet]
 
   auth-portal:
     image: ${AUTH_PORTAL_IMAGE:-auth-portal:hardened-local}
@@ -137,12 +134,10 @@ services:
       timeout: 3s
       start_period: 20s
       retries: 3
-    networks: [authnet, database]
+    networks: [authnet]
 
 volumes:
   pgdata:
 
 networks:
-  database:
-    internal: true
   authnet:

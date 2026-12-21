@@ -183,14 +183,14 @@ chmod 600 .env
 - Set `ADMIN_BOOTSTRAP_USERS` to your administrator identities, for example
   `alice:alice@example.com`. Choose `MEDIA_SERVER` and fill in the matching
   provider settings. The local defaults assume http://localhost:8089.
-- Review [database ownership and rollback](docs/postgresql-security.md).
-  PostgreSQL builds locally from `./postgres` and requires UID/GID 999:999.
-  A fresh cluster uses SCRAM. Editing the password in `.env` alone will
-  not change an existing database password.
+- The default uses the official PostgreSQL 15.20 image. Editing the password
+  in `.env` alone does not rotate an existing database password. See the
+  [upgrade guide](docs/upgrade-2.0.8.md) for app-only upgrades, standard
+  Compose deployments and optional database hardening.
 
 ### Development build
 
-Keep `AUTH_PORTAL_IMAGE=auth-portal:hardened-local`. Build both services
+Keep `AUTH_PORTAL_IMAGE=auth-portal:hardened-local`. Build the app and pull PostgreSQL
 and open http://localhost:8089. The command checks configuration without
 printing resolved credentials.
 
@@ -199,7 +199,7 @@ docker compose -f auth-portal-full-stack-dev_docker-compose.yml config -q
 docker compose -f auth-portal-full-stack-dev_docker-compose.yml up -d --build
 ```
 
-### Published application with local PostgreSQL
+### Published application with standard PostgreSQL
 
 After publication, set `AUTH_PORTAL_IMAGE=modomofn/auth-portal:v2.0.8` in
 `.env`. Use an already published tag if the candidate is still under review.
@@ -210,16 +210,16 @@ OIDC signing, mount a read-only PEM accessible to the app and set
 securely. Leaving both blank generates an ephemeral key on startup.
 
 ```bash
-docker compose -f auth-portal-full-stack-dev_docker-compose.yml pull auth-portal
-docker compose -f auth-portal-full-stack-dev_docker-compose.yml build postgres
+docker compose -f auth-portal-full-stack-dev_docker-compose.yml pull auth-portal postgres
 docker compose -f auth-portal-full-stack-dev_docker-compose.yml up -d --no-build --pull never
 ```
 
-Repeat the database build after pin changes. Avoid a full `--build` with
-a published tag because it can tag local application code as that release.
-For Portainer, use a checkout with both build contexts and a builder capable
-of running these steps. A pasted YAML file alone lacks the database build
-context. No PostgreSQL image is published with AuthPortal.
+Use these full-stack commands for new installations. Avoid building the
+application under a published tag. For Portainer image-only stacks, set
+the published app image and omit the application build section. No local
+database build is needed unless you explicitly add the
+[hardening override](compose.postgres-hardened.yml). That option requires
+a builder, the postgres directory and the [preflight checks](docs/upgrade-2.0.8.md).
 
 If you plan to use LDAP Sync, point the LDAP environment variables at your existing LDAP implementation, then open `Admin -> LDAP Sync` in AuthPortal to save connection settings, run a manual sync, or enable the built-in scheduler.
 
@@ -649,7 +649,10 @@ GPL-3.0  https://opensource.org/license/gpl-3-0/
 
 ## Upgrade Guide (to v2.0.8)
 
-Review the [release notes and database image findings](docs/release-2.0.8.md) before deployment.
+**Existing v2.0.7 installations can upgrade just the application.**
+Keep your existing PostgreSQL service, volume, credentials and keys.
+Follow the [step-by-step upgrade and rollback guide](docs/upgrade-2.0.8.md).
+PostgreSQL hardening is optional. Review the [release notes and database image findings](docs/release-2.0.8.md) before deployment.
 
 1) After v2.0.8 is published, pull `modomofn/auth-portal:v2.0.8` for the Go
    1.27.5, dependency, and hardened-image security updates. Publication also

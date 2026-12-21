@@ -21,7 +21,7 @@ images. The release workflow must finish successfully before operators can pull
 the v2.0.8 image or receive it through `latest`. These changes do not retrofit
 fixes into the existing v2.0.7 image. Image scan results are dated evidence; the
 [database security guide](docs/postgresql-security.md) records remaining findings.
-Weekly and PR scans report all severities and block fixable critical/high Trivy matches.
+Weekly and PR scans report upstream PostgreSQL findings. The optional hardened build blocks fixable critical/high Trivy matches. See the [upgrade guide](docs/upgrade-2.0.8.md).
 
 When a new minor series ships, the previous series remains supported for at least 90 days. I will post deprecation notices in the release notes and CHANGELOG when a branch approaches end-of-life.
 

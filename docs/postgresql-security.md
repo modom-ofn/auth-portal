@@ -2,38 +2,20 @@
 
 ## Before deploying
 
-The development Compose file and README build a local PostgreSQL 15 image
-from [postgres/Dockerfile](../postgres/Dockerfile). Keep this directory with
-the Compose file. No separate database image is published. Standalone
-AuthPortal deployments using an external database do not change.
+The standard stack pulls the official PostgreSQL 15.20 image on authnet.
+The [optional override](../compose.postgres-hardened.yml) builds the
+derivative from [postgres/Dockerfile](../postgres/Dockerfile). Only this
+override requires the local database build and the UID/GID check.
+See the [upgrade and rollback guide](upgrade-2.0.8.md) before switching.
 
-1. Back up the database with pg_dump in custom format, save role definitions
-   and configuration securely, and verify a restore to a disposable cluster.
-   Keep the previous Compose file, image digest and existing keys.
-2. Confirm PostgreSQL 15, Debian/glibc and an existing data directory owned
-   by UID 999 with group 999. Check the current container before stopping it
-   with `docker compose exec postgres sh -c 'cat "$PGDATA/PG_VERSION"; stat -c "%u:%g" "$PGDATA"'`.
-   For custom mounts, incompatible owners, Alpine or a different major,
-   keep the previous deployment until a separate migration is tested.
-   The new container cannot repair ownership at startup.
-3. Keep the same Compose project name, environment file and pgdata volume.
-   From the checkout, use `docker compose up -d --build` with the same
-   `-f` and `--env-file` options as before. Check the database and application
-   health, login, permissions, configuration and OAuth clients. Never use
-   `down -v` on a real installation.
-4. For rollback stop both services, restore the previous Compose definition
-   and image with the same volume, then check data and health. Never start
-   two servers against one data directory. Restore the verified backup to
-   a fresh volume if data recovery is required. Rollback restores gosu.
-
-## Controls and limitations
+## Optional controls and limitations
 
 The runtime retains the official Debian file tree, entrypoint, PGDATA,
 locale and SIGINT shutdown. Running as 999:999 removes the need for the
 root-only gosu transition. A clean final stage excludes the helper even
 from lower layers. Recheck these assumptions when changing the base pin.
 
-Compose drops capabilities and prevents privilege escalation. Only the
+The override drops capabilities and prevents privilege escalation. Only the
 application shares the internal database network. No database port is
 published. Check backup and monitoring access before switching networks.
 Fresh clusters request SCRAM host passwords. Existing pg_hba.conf and
@@ -41,7 +23,7 @@ credentials are unchanged. The development example still uses the bootstrap
 database superuser for migrations and the application. For production use
 a separate, restricted database owner after testing migrations, protected
 credentials and verified TLS for remote connections. The example's
-sslmode=disable is for the isolated local network. Avoid diagnostic SQL
+sslmode=disable is for the local development network. Avoid diagnostic SQL
 logging with sensitive data.
 
 ## Evidence on 2026-12-21
@@ -82,13 +64,15 @@ Build with `docker build -t postgres-review postgres` and run
 `docker scout cves local://postgres-review`, `trivy image postgres-review`
 and `grype docker:postgres-review`. Review all severities. Dependabot
 checks the base weekly. The PostgreSQL workflow scans both architectures
-on PRs and weekly on the default branch, uploads full Trivy JSON, summarizes
-high and critical matches and fails for any with a fixed version.
+on PRs and weekly on the default branch, uploads Trivy JSON for both options and summarizes high and critical matches.
+The standard image report is informational. The optional image gate fails
+for any critical or high match with a fixed version.
 
 Run `bash scripts/test-postgres.sh auth-portal:db-test` from the root after
 building the app with `docker build -t auth-portal:db-test auth-portal`.
 Use Docker Compose with !reset support and a clean shell without deployment
 secrets. The test creates a random project, removes host port mappings,
-checks stock-to-derivative startup, SCRAM credentials, persisted fixtures,
+checks an app-only upgrade on the original 15.19 container, stock 15.20,
+optional hardening, SCRAM credentials, persisted fixtures,
 logical backup/restore, rollback and fresh startup, then removes its own
 containers and volume. It does not exercise live providers or user sessions.

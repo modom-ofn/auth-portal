@@ -38,7 +38,8 @@ disposable credentials and checks variable mappings, provider versions and
 the README image tag against `VERSION`. Preserve existing operator secrets
 when merging template changes.
 
-The development PostgreSQL image builds locally from postgres/Dockerfile.
+Keep the stock PostgreSQL pin in the base Compose file aligned with the
+optional build in postgres/Dockerfile. Keep historical test fixtures pinned.
 The release workflow publishes only the application. Review both PostgreSQL
 scan reports and lifecycle tests before a Compose update.
 

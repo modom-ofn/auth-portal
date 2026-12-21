@@ -45,13 +45,17 @@ candidate. A fresh disposable PostgreSQL 15.20 database and an application
 restart both returned HTTP 200 from /healthz. Live media providers, an
 existing operator database and the arm64 release image remain unverified.
 
-**Database image.** Rebuild the Compose database from the new postgres/
-directory. The PostgreSQL 15.20 derivative runs as UID 999 and excludes
-gosu. Scout identified two critical and four high advisories on both
-architectures. See [scanner differences, volume prerequisites and rollback](postgresql-security.md).
-Updating the AuthPortal application image alone does not update PostgreSQL.
+**PostgreSQL hardening is optional.** Existing deployments can keep their
+database. The standard template pulls official 15.20 (8 critical and 41 high
+Scout matches). The optional override builds a restricted image without
+gosu (2 critical and 4 high). See [scanner differences and remaining
+risks](postgresql-security.md). Updating the application alone leaves the
+database image unchanged.
 
 ## Upgrade and rollback
+
+Follow the [v2.0.7 upgrade guide](upgrade-2.0.8.md) for app-only,
+standard Compose and optional hardened paths, including rollback.
 
 Compose now forwards all eight portal branding defaults and the session lifetime and SameSite settings. Merge the environment template into existing settings without replacing credentials. New installations must fill in the required values. See the [deployment commands](../README.md#quick-start) for local builds and published application images.
 
