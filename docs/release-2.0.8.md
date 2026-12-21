@@ -1,0 +1,64 @@
+# AuthPortal v2.0.8 release candidate
+
+Maintenance review on 2026-12-21 against aad87ab. Publication requires a
+separate reviewed merge and tag under [the release policy](../VERSIONING.md).
+
+## Security fixes
+
+The baseline govulncheck scan identified five Go 1.26.11 standard library
+findings in called code. The Go 1.27.5 build clears all five. Reachability
+alone does not establish exploitability in a particular deployment.
+
+| Advisory | CVE | Area |
+| --- | --- | --- |
+| [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) | CVE-2026-97047 | Reverse proxy trailer processing |
+| [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) | CVE-2026-97044 | IDNA processing |
+| [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049) | CVE-2026-97053 | HTTPS proxy connection pooling |
+| [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039) | CVE-2026-97049 | Multipart memory retention |
+| [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037) | CVE-2026-97048 | Media type parsing allocations |
+
+## Dependency changes
+
+| Component | Previous | Candidate |
+| --- | --- | --- |
+| Minimum Go for source builds | 1.26.0 | 1.27.5 |
+| JWT v5 | 5.3.1 | 5.4.0 |
+| x/crypto | 0.59.0 | 0.62.0 |
+| Hardened builder and runtime Alpine | 3.23 | 3.24 |
+| Development PostgreSQL | 15.19 | 15.20 |
+| CI Node LTS | 24 | 26 |
+| setup-go / setup-node | 7.0.0 / 7.1.0 | 7.1.0 / 7.2.0 |
+| govulncheck / TruffleHog | 1.9.0 / 3.99.9 | 1.11.0 / 3.100.2 |
+| Syft / Grype / Trivy | 1.57.1 / 0.121.3 / 0.76.2 | 1.58.0 / 0.124.0 / 0.77.0 |
+| action-gh-release | 3.0.4 | 3.1.0 |
+
+No further declared Go module upgrades appeared in the proxy check.
+HashiCorp go-uuid and testify occur through LDAP dependency tests.
+sqlstruct is unused by this module. No extra overrides were added for these.
+
+## Verification and open risk
+
+Local Go build, tests, Linux race tests, vet, module verification, admin
+smoke tests and Compose validation passed. Docker Scout reported zero
+critical, high, medium or low findings for the local linux/amd64 AuthPortal
+candidate. A fresh disposable PostgreSQL 15.20 database and an application
+restart both returned HTTP 200 from /healthz. Live media providers, an
+existing operator database and the arm64 release image remain unverified.
+
+**Separate database risk.** Scout reported 8 critical and 41 high findings
+in the official PostgreSQL 15.20 Debian image on amd64. The fixed-only
+filter identified 4 critical and 33 high findings in embedded Go 1.24.6.
+Those fixes require rebuilding the affected database image component.
+The latest official 15.x image still includes it. Keep the database on
+the private network, review these findings before deployment and rescan
+replacement digests. Switching database major versions or libc families
+requires separate migration and collation validation.
+
+## Upgrade and rollback
+
+Back up PostgreSQL and encrypted configuration, and retain the current
+image digest and keys. After publication, deploy modomofn/auth-portal:v2.0.8
+with existing settings. No schema or permission changes are introduced.
+Check /healthz, provider login, MFA and admin access before routing traffic.
+For rollback, restore the prior app digest and settings. This reintroduces
+the previous Go findings. Keep database changes separate from app rollback.

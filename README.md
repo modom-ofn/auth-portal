@@ -1,8 +1,8 @@
-# AuthPortal (v2.0.7)
+# AuthPortal (v2.0.8)
 
 [![Docker Pulls](https://img.shields.io/docker/pulls/modomofn/auth-portal.svg)](https://hub.docker.com/r/modomofn/auth-portal)
 [![Docker Image Size](https://img.shields.io/docker/image-size/modomofn/auth-portal/latest)](https://hub.docker.com/r/modomofn/auth-portal)
-[![Go Version](https://img.shields.io/badge/Go-1.26.11%2B-00ADD8?logo=go)](https://go.dev/)
+[![Go Version](https://img.shields.io/badge/Go-1.27.5%2B-00ADD8?logo=go)](https://go.dev/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL3.0-green.svg)](https://github.com/modom-ofn/auth-portal?tab=GPL-3.0-1-ov-file#readme)
 [![AI-Assisted Development](https://img.shields.io/badge/AI--Assisted_Development-Yes-6c757d)](#ai-assisted-development)
 [![Sonarcloud Status](https://sonarcloud.io/api/project_badges/measure?project=modom-ofn_auth-portal&metric=alert_status)](https://sonarcloud.io/dashboard?id=modom-ofn_auth-portal)
@@ -79,7 +79,7 @@ AuthPortal authenticates users directly against their connected media server acc
 ## Table of Contents
 
 - [Features](#features)
-- [What's Available in v2.0.7](#whats-available-in-v207)
+- [What's Available in v2.0.8](#whats-available-in-v208)
 - [LDAP Sync](#ldap-sync)
 - [Quick Start](#quick-start)
 - [Configuration](#configuration)
@@ -105,11 +105,11 @@ AuthPortal authenticates users directly against their connected media server acc
 - [AI-Assisted Development](#ai-assisted-development)
 - [Contributing](#contributing)
 - [License](#license)
-- [Upgrade Guide (to v2.0.7)](#upgrade-guide-to-v207)
+- [Upgrade Guide (to v2.0.8)](#upgrade-guide-to-v208)
 
 ---
 
-## What's Available in v2.0.7
+## What's Available in v2.0.8
 
 - **RBAC is now built into AuthPortal:** AuthPortal now has database-backed roles, permissions, role bindings, and permission middleware instead of relying only on a broad admin flag.
 - **Access Control admin tab:** operators can create custom roles and custom permissions, assign permissions to roles, and manage manual user-role bindings from the browser.
@@ -238,7 +238,7 @@ PLEX_SERVER_NAME=
 # ---------- Emby ----------
 EMBY_SERVER_URL=http://localhost:8096
 EMBY_APP_NAME=AuthPortal
-EMBY_APP_VERSION=2.0.7
+EMBY_APP_VERSION=2.0.8
 # EMBY_API_KEY=
 EMBY_OWNER_USERNAME=
 EMBY_OWNER_ID=
@@ -247,7 +247,7 @@ EMBY_OWNER_ID=
 JELLYFIN_SERVER_URL=http://localhost:8096
 JELLYFIN_API_KEY=
 JELLYFIN_APP_NAME=AuthPortal
-JELLYFIN_APP_VERSION=2.0.7
+JELLYFIN_APP_VERSION=2.0.8
 ```
 
 
@@ -258,7 +258,7 @@ version: "3.9"
 
 services:
   postgres:
-    image: postgres:15.19@sha256:7e2070cf6ad06fb3cbbd141b1bafbb7fd5bb63e2b6001e6daf34448eb555e4b3
+    image: postgres:15.20@sha256:dc4093953f104054d485ef4829eb20b7e72d7aec8851de75408333d4002f9dcd
     restart: unless-stopped
     environment:
       POSTGRES_DB: authportaldb
@@ -358,12 +358,12 @@ services:
       JELLYFIN_SERVER_URL: ${JELLYFIN_SERVER_URL:-http://localhost:8096}
       JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
       JELLYFIN_APP_NAME: ${JELLYFIN_APP_NAME:-AuthPortal}
-      JELLYFIN_APP_VERSION: ${JELLYFIN_APP_VERSION:-2.0.7}
+      JELLYFIN_APP_VERSION: ${JELLYFIN_APP_VERSION:-2.0.8}
 
       # Emby
       EMBY_SERVER_URL: ${EMBY_SERVER_URL:-http://localhost:8096}
       EMBY_APP_NAME: ${EMBY_APP_NAME:-AuthPortal}
-      EMBY_APP_VERSION: ${EMBY_APP_VERSION:-2.0.7}
+      EMBY_APP_VERSION: ${EMBY_APP_VERSION:-2.0.8}
       EMBY_API_KEY: ${EMBY_API_KEY:-}
       EMBY_OWNER_USERNAME: ${EMBY_OWNER_USERNAME:-}
       EMBY_OWNER_ID: ${EMBY_OWNER_ID:-}
@@ -587,11 +587,11 @@ These tables are created and migrated automatically at startup. Existing legacy 
 
 ## Build & Images
 
-- Go: `1.26.11` on Docker Hardened Images `dhi.io/golang:1.26.11-alpine3.23-dev` (builder stage).
-- Builder installs `git` + CA certs, runs `go mod download` then `go mod tidy -compat=1.26`, builds with:
+- Go: `1.27.5` on Docker Hardened Images `dhi.io/golang:1.27.5-alpine3.24-dev` (builder stage).
+- Builder installs `git` + CA certs, runs `go mod download` then `go mod tidy -compat=1.27`, builds with:
     - `-v -x` (verbose), `-buildvcs=false` (avoid VCS scans), `-trimpath`, `-ldflags "-s -w"`.
-- Builder: `dhi.io/golang:1.26.11-alpine3.23-dev`.
-- Runtime: `dhi.io/alpine-base:3.23-alpine3.23`, keeps CA certs in-base, copies tzdata from the builder stage, and runs as non-root `uid 65532`.
+- Builder: `dhi.io/golang:1.27.5-alpine3.24-dev`.
+- Runtime: `dhi.io/alpine-base:3.24-alpine3.24`, keeps CA certs in-base, copies tzdata from the builder stage, and runs as non-root `uid 65532`.
 
 ---
 
@@ -819,10 +819,12 @@ GPL-3.0  https://opensource.org/license/gpl-3-0/
 
 ---
 
-## Upgrade Guide (to v2.0.7)
+## Upgrade Guide (to v2.0.8)
 
-1) After v2.0.7 is published, pull `modomofn/auth-portal:v2.0.7` for the Go
-   1.26.11, dependency, and hardened-image security updates. Publication also
+Review the [release notes and database image findings](docs/release-2.0.8.md) before deployment.
+
+1) After v2.0.8 is published, pull `modomofn/auth-portal:v2.0.8` for the Go
+   1.27.5, dependency, and hardened-image security updates. Publication also
    updates `latest`; the exact version tag is preferable for repeatable
    deployments. Deployments upgrading from
    versions before v2.0.5 also receive the RBAC, built-in LDAP Sync, and OAuth
