@@ -44,7 +44,8 @@ legacy() {
   return 1
 }
 sql() {
-  compose exec -T postgres psql -XAt -v ON_ERROR_STOP=1 -U authportal -d "${2:-authportaldb}" -c "$1"
+  local query="$1" database="${2:-authportaldb}"
+  compose exec -T postgres psql -XAt -v ON_ERROR_STOP=1 -U authportal -d "$database" -c "$query"
 }
 verify() {
   [[ $(sql "SELECT count(*) FROM users u, roles r, oauth_clients c, app_config a, upgrade_probe p
