@@ -20,7 +20,8 @@ This source tree prepares v2.0.8, including Go 1.27.5 and refreshed hardened
 images. The release workflow must finish successfully before operators can pull
 the v2.0.8 image or receive it through `latest`. These changes do not retrofit
 fixes into the existing v2.0.7 image. Image scan results are dated evidence; the
-[dependency audit](docs/release-2.0.8.md) records outstanding PostgreSQL image findings separately.
+[database security guide](docs/postgresql-security.md) records remaining findings.
+Weekly and PR scans report all severities and block fixable critical/high Trivy matches.
 
 When a new minor series ships, the previous series remains supported for at least 90 days. I will post deprecation notices in the release notes and CHANGELOG when a branch approaches end-of-life.
 

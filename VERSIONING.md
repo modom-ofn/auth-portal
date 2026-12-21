@@ -31,6 +31,10 @@ Maintenance fixes target the current stable line and are merged forward into
 
 ## CI and publication
 
+The development PostgreSQL image builds locally from postgres/Dockerfile.
+The release workflow publishes only the application. Review both PostgreSQL
+scan reports and lifecycle tests before a Compose update.
+
 - Pull requests and pushes to `main` or `next` run CI without publishing a
   stable package.
 - Pushes to `next` publish only `edge` and `sha-<commit>` container tags.

@@ -253,14 +253,20 @@ JELLYFIN_APP_VERSION=2.0.8
 
 2) **docker-compose.yaml**
 
+Run from the repository root with both build directories. Review [PostgreSQL security and volume ownership](docs/postgresql-security.md) before upgrading. Use `docker compose up -d --build` to rebuild the database image after pin changes.
+
 ```yaml
 version: "3.9"
 
 services:
   postgres:
-    image: postgres:15.20@sha256:dc4093953f104054d485ef4829eb20b7e72d7aec8851de75408333d4002f9dcd
+    build: ./postgres
+    user: "999:999"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     environment:
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
       POSTGRES_DB: authportaldb
       POSTGRES_USER: authportal
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set-in-.env}
@@ -298,7 +304,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    networks: [authnet]
+    networks: [database]
 
   auth-portal:
     image: ${AUTH_PORTAL_IMAGE:-auth-portal:hardened-local}
@@ -377,12 +383,14 @@ services:
       timeout: 3s
       start_period: 20s
       retries: 3
-    networks: [authnet]
+    networks: [authnet, database]
 
 volumes:
   pgdata:
 
 networks:
+  database:
+    internal: true
   authnet:
 ```
 

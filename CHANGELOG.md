@@ -6,7 +6,7 @@
 
 - Resolve five Go standard library advisories by building with Go 1.27.5.
 - Upgrade JWT to 5.4.0 and x/crypto to 0.62.0. Refresh the hardened Alpine 3.24 images, CI actions and release scanners.
-- Update the development database to PostgreSQL 15.20. See the [release notes](docs/release-2.0.8.md) for remaining image findings, verification and rollback.
+- Build a non-root PostgreSQL 15.20 image without gosu, isolate database networking and scan both architectures. See the [release notes](docs/release-2.0.8.md) for remaining image findings, verification and rollback.
 
 ## v2.0.7 - 2026-11-13
 

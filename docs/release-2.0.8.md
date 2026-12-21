@@ -45,14 +45,11 @@ candidate. A fresh disposable PostgreSQL 15.20 database and an application
 restart both returned HTTP 200 from /healthz. Live media providers, an
 existing operator database and the arm64 release image remain unverified.
 
-**Separate database risk.** Scout reported 8 critical and 41 high findings
-in the official PostgreSQL 15.20 Debian image on amd64. The fixed-only
-filter identified 4 critical and 33 high findings in embedded Go 1.24.6.
-Those fixes require rebuilding the affected database image component.
-The latest official 15.x image still includes it. Keep the database on
-the private network, review these findings before deployment and rescan
-replacement digests. Switching database major versions or libc families
-requires separate migration and collation validation.
+**Database image.** Rebuild the Compose database from the new postgres/
+directory. The PostgreSQL 15.20 derivative runs as UID 999 and excludes
+gosu. Scout identified two critical and four high advisories on both
+architectures. See [scanner differences, volume prerequisites and rollback](postgresql-security.md).
+Updating the AuthPortal application image alone does not update PostgreSQL.
 
 ## Upgrade and rollback
 
