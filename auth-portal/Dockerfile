@@ -1,6 +1,6 @@
 # ---- builder ----
-# dhi.io/golang:1.26.11-alpine3.23-dev
-FROM --platform=$BUILDPLATFORM dhi.io/golang:1.26.11-alpine3.23-dev@sha256:b67835d53e07cda04291aba44d65d3eace427d9eb61693b7e2819ccafa48c8fe AS build
+# dhi.io/golang:1.27.5-alpine3.24-dev
+FROM --platform=$BUILDPLATFORM dhi.io/golang:1.27.5-alpine3.24-dev@sha256:c3c20eb8f70bc906394deb642b3295566cd842be0808485f2a800c70dafce129 AS build
 ARG TARGETOS
 ARG TARGETARCH
 ARG APP_VERSION=dev
@@ -25,7 +25,7 @@ COPY health ./health
 COPY ldapsync ./ldapsync
 COPY static ./static
 COPY templates ./templates
-RUN go mod tidy -compat=1.26
+RUN go mod tidy -compat=1.27
 
 # 3) Build static binary (verbose, no VCS scan)
 RUN mkdir -p /out && \
@@ -34,8 +34,8 @@ RUN mkdir -p /out && \
     -ldflags="-s -w -X main.appVersion=v${APP_VERSION}" -o /out/auth-portal .
 
 # ---- runtime ----
-# dhi.io/alpine-base:3.23-alpine3.23
-FROM dhi.io/alpine-base@sha256:8a14cb527704fd6325fae6e92e0bc73a3c64b44a83c36a3abb53730c5757cc72
+# dhi.io/alpine-base:3.24-alpine3.24
+FROM dhi.io/alpine-base@sha256:d52e3f5c2588747569a9bc35eb90db50d06c72277f424a904ed7445e4ecacb7b
 WORKDIR /app
 
 COPY --from=build --chown=65532:65532 /out/auth-portal /app/auth-portal

@@ -117,7 +117,7 @@ jobs:
           persist-credentials: false
 
       - name: Secret scan
-        uses: trufflesecurity/trufflehog@3bd2b5887eb0efb8fa18bfd1d296032924e4ffdc # v3.99.9
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
           base: ${{ format('{0}^', needs.validate-version.outputs.sha) }}
           head: ${{ needs.validate-version.outputs.sha }}
@@ -175,8 +175,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/bin"
-          version="v1.57.1"
-          checksum="bf52519eb57f675d47c07d43213cb6dff6449f3d6d1147ff6701ed91f44eef0c"
+          version="v1.58.0"
+          checksum="8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8"
           url="https://github.com/anchore/syft/releases/download/${version}/syft_${version#v}_linux_amd64.tar.gz"
           curl --proto '=https' --proto-redir '=https' -sSfL "$url" -o /tmp/syft.tgz
           echo "$checksum  /tmp/syft.tgz" | sha256sum -c -
@@ -204,8 +204,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/bin"
-          version="v0.121.3"
-          checksum="e9da18cc1429e786722e32161288103600efffd8e483c90761f90485bd1bec85"
+          version="v0.124.0"
+          checksum="eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe"
           url="https://github.com/anchore/grype/releases/download/${version}/grype_${version#v}_linux_amd64.tar.gz"
           curl --proto '=https' --proto-redir '=https' -sSfL "$url" -o /tmp/grype.tgz
           echo "$checksum  /tmp/grype.tgz" | sha256sum -c -
@@ -222,7 +222,7 @@ jobs:
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          version: v0.76.2
+          version: v0.77.0
           scan-type: image
           image-ref: ${{ env.GHCR_IMAGE }}@${{ steps.build.outputs.digest }}
           vuln-type: os,library
@@ -321,7 +321,7 @@ jobs:
 
       - name: Create draft GitHub Release and upload evidence
         id: github-release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           name: AuthPortal ${{ env.RELEASE_TAG }}
