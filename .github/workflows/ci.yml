@@ -97,6 +97,9 @@ jobs:
       - name: Validate Compose and environment templates
         run: node scripts/check-templates.mjs
 
+      - name: Validate release notes and links
+        run: node scripts/render-release-notes.mjs > "$RUNNER_TEMP/release-notes.md"
+
       - name: Run admin smoke tests
         run: node auth-portal/static/admin/smoke-test.mjs
 

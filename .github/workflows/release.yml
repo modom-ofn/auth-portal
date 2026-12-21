@@ -116,12 +116,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Prepare reviewed release notes before publishing candidates
+        run: node scripts/render-release-notes.mjs "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
+
       - name: Secret scan
         uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
           base: ${{ format('{0}^', needs.validate-version.outputs.sha) }}
           head: ${{ needs.validate-version.outputs.sha }}
-          version: 3.99.9
+          version: 3.100.2
           extra_args: --results=verified,unknown
 
       - name: Set up QEMU
@@ -328,6 +331,7 @@ jobs:
           draft: true
           prerelease: ${{ env.RELEASE_PRERELEASE }}
           make_latest: ${{ env.RELEASE_PRERELEASE == 'false' }}
+          body_path: ${{ runner.temp }}/release-notes.md
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |

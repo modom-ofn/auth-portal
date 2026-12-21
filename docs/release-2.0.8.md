@@ -1,7 +1,9 @@
-# AuthPortal v2.0.8 release candidate
+# AuthPortal v2.0.8
 
-Maintenance review on 2026-12-21 against aad87ab. Publication requires a
-separate reviewed merge and tag under [the release policy](../VERSIONING.md).
+This patch updates the Go runtime and dependencies. Existing v2.0.7
+installations can upgrade the application alone. Keep your current
+database, credentials and keys. See the [upgrade and rollback guide](upgrade-2.0.8.md)
+before changing your deployment. PostgreSQL hardening remains optional.
 
 ## Security fixes
 
@@ -38,12 +40,18 @@ sqlstruct is unused by this module. No extra overrides were added for these.
 
 ## Verification and open risk
 
-Local Go build, tests, Linux race tests, vet, module verification, admin
-smoke tests and Compose validation passed. Docker Scout reported zero
-critical, high, medium or low findings for the local linux/amd64 AuthPortal
-candidate. A fresh disposable PostgreSQL 15.20 database and an application
-restart both returned HTTP 200 from /healthz. Live media providers, an
-existing operator database and the arm64 release image remain unverified.
+The v2.0.7 upgrade rehearsal used disposable PostgreSQL data. A session
+issued by the previous code remained valid with unchanged keys and was
+rejected after revocation. The encrypted MFA enrollment, TOTP challenge
+requirement and allowed and denied permissions survived the upgrade.
+Live provider logins and operator databases were outside the rehearsal.
+
+Docker Scout reported no vulnerabilities in local AMD64 and ARM64 app
+builds. Trivy found no fixable high or critical matches in the Go binary.
+The initial Grype scan matched musl 1.2.6-r3 to CVE-2026-40200 (high)
+and CVE-2026-6042 (medium) using the upstream 1.2.6 version. See the
+[release checklist](../VERSIONING.md#release-readiness) and review the
+published scan evidence for the actual tagged images.
 
 **PostgreSQL hardening is optional.** Existing deployments can keep their
 database. The standard template pulls official 15.20 (8 critical and 41 high
@@ -60,7 +68,7 @@ standard Compose and optional hardened paths, including rollback.
 Compose now forwards all eight portal branding defaults and the session lifetime and SameSite settings. Merge the environment template into existing settings without replacing credentials. New installations must fill in the required values. See the [deployment commands](../README.md#quick-start) for local builds and published application images.
 
 Back up PostgreSQL and encrypted configuration, and retain the current
-image digest and keys. After publication, deploy modomofn/auth-portal:v2.0.8
+image digest and keys. Deploy `modomofn/auth-portal:v2.0.8`
 with existing settings. No schema or permission changes are introduced.
 Check /healthz, provider login, MFA and admin access before routing traffic.
 For rollback, restore the prior app digest and settings. This reintroduces

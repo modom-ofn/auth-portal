@@ -29,6 +29,40 @@ Build metadata is not used for release tags.
 Maintenance fixes target the current stable line and are merged forward into
 `next` while the next major is in development.
 
+## Release readiness
+
+1. Check the release version, upgrade guide and changelog. Prepare
+   `docs/release-X.Y.Z.md` with a matching `# AuthPortal vX.Y.Z` heading.
+   Run `node scripts/render-release-notes.mjs vX.Y.Z` with the intended tag
+   and inspect the output. Relative links resolve against that tag. The
+   release workflow prepends the reviewed body to GitHub's generated notes.
+2. Confirm PR checks and test the previous release against disposable data.
+   Check session continuity and revocation, MFA, roles, and rollback. Keep
+   the session secret and data key unchanged during the upgrade.
+3. Before tagging, build local linux/amd64 and linux/arm64 candidates with
+   the release APP_VERSION. Scan both using the workflow's pinned tools.
+   Verify the Syft CycloneDX inventory, Grype high-severity gate, Trivy
+   results, Docker Scout summary extraction and evidence checksums.
+4. Stop on a failed gate. Review package revisions and vendor evidence.
+   Rebuild and rerun the unmodified gate before tagging. A clean PR check
+   does not exercise publication, attestation or the release-only scans.
+5. After publication, verify both registries, image digests, release text,
+   asset checksums and attestations. Retain the prior version for rollback.
+
+### v2.0.8 rehearsal
+
+The local rehearsal on 2026-12-21 used application source from 84da207.
+Grype 0.124.0 with the December 21 DB returned a blocking high match on
+both platforms for [CVE-2026-40200](https://nvd.nist.gov/vuln/detail/CVE-2026-40200).
+Its generic CPE match uses musl 1.2.6 and omits the APK revision.
+[Alpine 3.24](https://secdb.alpinelinux.org/v3.24/main.json) lists fixes
+for CVE-2026-6042 in r1 and CVE-2026-40200 in r2. The pinned runtime
+reports ID=dhi and ships Docker's build of 1.2.6-r3. Treat Alpine results
+as supporting evidence. Check the [Docker advisory feed](https://github.com/docker-hardened-images/advisories)
+for the actual package. No exception or distribution override is configured.
+The tagged workflow pushes candidate images before scanning and promotes
+tags only after the scan steps succeed.
+
 ## CI and publication
 
 Run `node scripts/check-templates.mjs` from the repository root with Node 26
@@ -93,7 +127,7 @@ creating a release (for example, temporary UAT images).
    require a new version.
 
 For a stable v2.0.8 release, successful publication would create the GitHub
-Release `AuthPortal v2.0.8` with generated notes, SBOM, scan reports, and
+Release `AuthPortal v2.0.8` with reviewed and generated notes, SBOM, scan reports, and
 checksums. Both Docker Hub and GHCR would receive `v2.0.8`, `v2.0`, `v2`, and
 `latest`; the existing exact `v2.0.7` tag and release remain intact. Publication
 is conditional on the workflow gates succeeding. A failed run can leave

@@ -4,6 +4,8 @@
 
 ### v2.0.8 candidate
 
+- Validate versioned release notes and include them with GitHub-generated changes. Align the release TruffleHog binary with its pinned action.
+
 - Compose now forwards all eight portal branding defaults and the session lifetime and SameSite settings. Merge the environment template into existing settings without replacing credentials. New installations must fill in the required values. See the [deployment commands](README.md#quick-start) for local builds and published application images.
 - Resolve five Go standard library advisories by building with Go 1.27.5.
 - Upgrade JWT to 5.4.0 and x/crypto to 0.62.0. Refresh the hardened Alpine 3.24 images, CI actions and release scanners.
