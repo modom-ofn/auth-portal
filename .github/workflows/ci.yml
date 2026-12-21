@@ -94,6 +94,9 @@ jobs:
         with:
           node-version: 26
 
+      - name: Validate Compose and environment templates
+        run: node scripts/check-templates.mjs
+
       - name: Run admin smoke tests
         run: node auth-portal/static/admin/smoke-test.mjs
 

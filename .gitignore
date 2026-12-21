@@ -1,2 +1,6 @@
 # Claude Code local settings
 .claude/
+
+# Local deployment credentials
+.env
+.env.local

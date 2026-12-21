@@ -161,245 +161,65 @@ Operational notes:
 
 ## Quick Start
 
-1) **.env**
+Use the [Compose template](auth-portal-full-stack-dev_docker-compose.yml) and
+[environment template](auth-portal-full-stack-dev.env) from the same checkout.
+Run the commands below from the repository root with Docker Compose v2.
+Keep the project name and data volume unchanged on upgrades.
 
-```env
-# ---------- Core ----------
-POSTGRES_PASSWORD=change-me-long-random
-SESSION_SECRET=change-me-32+chars-random
-SESSION_COOKIE_DOMAIN=yourdomain.com
-APP_BASE_URL=http://localhost:8089
+### Configure the stack
 
-# Trusted proxy CIDR ranges for forwarded headers (comma separated; leave blank to disable)
-TRUSTED_PROXY_CIDRS=
+For a new installation, copy the template to `.env` once. Keep an existing
+`.env` and merge new settings into it when upgrading.
 
-# Multi-factor authentication
-MFA_ENABLE=1
-MFA_ENFORCE=0
-MFA_ISSUER=AuthPortal
-
-# Authorized page extra link (optional)
-LOGIN_EXTRA_LINK_URL=/some-internal-app
-LOGIN_EXTRA_LINK_TEXT=Open Internal App
-
-# Unauthorized page "Request Access" mailto link
-UNAUTH_REQUEST_EMAIL=support@example.com
-UNAUTH_REQUEST_SUBJECT=AuthPortal Access Request
-
-# Set 'MEDIA_SERVER=' options: plex | emby | jellyfin
-MEDIA_SERVER=plex
-
-# Set 'FORCE_SECURE_COOKIE=1' in prod; if behind TLS/NGINX with X-Forwarded-Proto use 1
-FORCE_SECURE_COOKIE=0
-# Force HSTS headers even if APP_BASE_URL is http (set to 1 when TLS terminates upstream)
-FORCE_HSTS=0
-# Timezone (IANA name, e.g., America/New_York) used for schedules and timestamps
-APP_TIMEZONE=UTC
-# Container timezone (usually matches APP_TIMEZONE)
-TZ=UTC
-
-# 32-byte base64 key (e.g., openssl rand -base64 32) (Do Not Reuse Example Below)
-DATA_KEY=generate-your-own-key
-
-# Admin bootstrap (comma-separated username:email pairs)
-ADMIN_BOOTSTRAP_USERS=admin:admin@example.com
-
-# OAuth2/OIDC signing & issuer (provide one of *_KEY or *_KEY_PATH)
-OIDC_SIGNING_KEY_PATH=/run/secrets/oidc_signing_key.pem
-OIDC_SIGNING_KEY=
-OIDC_ISSUER=https://auth.example.com
-# Optional allow-list for absolute OIDC redirect_uri hosts (comma/semicolon separated).
-# If unset, AuthPortal trusts hosts from each client's registered redirect URIs.
-TRUSTED_REDIRECT_HOSTS=
-
-# Logging # DEBUG | INFO | WARN | ERROR
-LOG_LEVEL=INFO
-
-# ---------- LDAP Sync (optional; point to your existing LDAP server) ----------
-LDAP_HOST=ldap://ldap.example.com:389
-LDAP_ADMIN_DN=cn=admin,dc=authportal,dc=local
-LDAP_ADMIN_PASSWORD=change-me-strong
-BASE_DN=ou=users,dc=authportal,dc=local
-LDAP_STARTTLS=false
-LDAP_DELETE_STALE_ENTRIES=false
-LDAP_SYNC_SCHEDULE_ENABLED=false
-LDAP_SYNC_SCHEDULE_FREQUENCY=daily
-LDAP_SYNC_SCHEDULE_TIME=02:15
-LDAP_SYNC_SCHEDULE_DAY=sunday
-
-# ---------- Plex ----------
-# Optional but recommended for server-authorization checks
-PLEX_OWNER_TOKEN=plxxxxxxxxxxxxxxxxxxxx
-
-# Either set machine id or a server name (machine id wins if both present)
-PLEX_SERVER_MACHINE_ID=
-PLEX_SERVER_NAME=
-
-# ---------- Emby ----------
-EMBY_SERVER_URL=http://localhost:8096
-EMBY_APP_NAME=AuthPortal
-EMBY_APP_VERSION=2.0.8
-# EMBY_API_KEY=
-EMBY_OWNER_USERNAME=
-EMBY_OWNER_ID=
-
-# -------- Jellyfin ---------
-JELLYFIN_SERVER_URL=http://localhost:8096
-JELLYFIN_API_KEY=
-JELLYFIN_APP_NAME=AuthPortal
-JELLYFIN_APP_VERSION=2.0.8
-```
-
-
-2) **docker-compose.yaml**
-
-Run from the repository root with both build directories. Review [PostgreSQL security and volume ownership](docs/postgresql-security.md) before upgrading. Use `docker compose up -d --build` to rebuild the database image after pin changes.
-
-```yaml
-version: "3.9"
-
-services:
-  postgres:
-    build: ./postgres
-    user: "999:999"
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    restart: unless-stopped
-    environment:
-      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
-      POSTGRES_DB: authportaldb
-      POSTGRES_USER: authportal
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set-in-.env}
-      # reuse same flag as app
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      TZ: ${TZ:-UTC}
-    command:
-      - sh
-      - -c
-      - |
-        set -e
-        case "${LOG_LEVEL:-INFO}" in
-          DEBUG|debug)
-            EXTRA="-c log_min_messages=debug1 -c log_connections=on -c log_disconnections=on -c log_destination=stderr"
-            ;;
-          INFO|info)
-            EXTRA="-c log_min_messages=info -c log_destination=stderr"
-            ;;
-          WARN|warn|WARNING|warning)
-            EXTRA="-c log_min_messages=warning -c log_destination=stderr"
-            ;;
-          ERROR|error)
-            EXTRA="-c log_min_messages=error -c log_destination=stderr"
-            ;;
-          *)
-            EXTRA="-c log_min_messages=warning -c log_destination=stderr"
-            ;;
-        esac
-        # IMPORTANT: call the official entrypoint so initdb still runs on first boot
-        exec docker-entrypoint.sh postgres $$EXTRA
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks: [database]
-
-  auth-portal:
-    image: ${AUTH_PORTAL_IMAGE:-auth-portal:hardened-local}
-    build:
-      context: ./auth-portal
-      dockerfile: Dockerfile
-    ports:
-      - "8089:8080"
-    environment:
-      # App
-      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8089}
-      APP_TIMEZONE: ${APP_TIMEZONE:-UTC}
-      TZ: ${TZ:-UTC}
-      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
-      SESSION_SECRET: ${SESSION_SECRET:?set-in-.env}
-      SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:?set-in-.env}
-      DATA_KEY: ${DATA_KEY:?set-in-.env}
-      LOGIN_EXTRA_LINK_URL: ${LOGIN_EXTRA_LINK_URL:-}
-      LOGIN_EXTRA_LINK_TEXT: ${LOGIN_EXTRA_LINK_TEXT:-}
-      UNAUTH_REQUEST_EMAIL: ${UNAUTH_REQUEST_EMAIL:-}
-      UNAUTH_REQUEST_SUBJECT: ${UNAUTH_REQUEST_SUBJECT:-}
-      FORCE_SECURE_COOKIE: ${FORCE_SECURE_COOKIE:-0}
-      FORCE_HSTS: ${FORCE_HSTS:-0}
-      MEDIA_SERVER: ${MEDIA_SERVER:-plex}
-      MFA_ENABLE: ${MFA_ENABLE:-1}
-      MFA_ENFORCE: ${MFA_ENFORCE:-0}
-      MFA_ISSUER: ${MFA_ISSUER:-AuthPortal}
-      OIDC_SIGNING_KEY_PATH: ${OIDC_SIGNING_KEY_PATH:-}
-      OIDC_SIGNING_KEY: ${OIDC_SIGNING_KEY:-}
-      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8089}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-
-      # Admin Config
-      ADMIN_BOOTSTRAP_USERS: ${ADMIN_BOOTSTRAP_USERS:?set-in-.env}
-
-      # DB
-      DATABASE_URL: postgres://authportal:${POSTGRES_PASSWORD:?set-in-.env}@postgres:5432/authportaldb?sslmode=disable
-
-      # LDAP Sync
-      LDAP_HOST: ${LDAP_HOST:-ldap://ldap.example.com:389}
-      LDAP_ADMIN_DN: ${LDAP_ADMIN_DN:-cn=admin,dc=authportal,dc=local}
-      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD:-}
-      BASE_DN: ${BASE_DN:-ou=users,dc=authportal,dc=local}
-      LDAP_STARTTLS: ${LDAP_STARTTLS:-false}
-      LDAP_DELETE_STALE_ENTRIES: ${LDAP_DELETE_STALE_ENTRIES:-false}
-      LDAP_SYNC_SCHEDULE_ENABLED: ${LDAP_SYNC_SCHEDULE_ENABLED:-false}
-      LDAP_SYNC_SCHEDULE_FREQUENCY: ${LDAP_SYNC_SCHEDULE_FREQUENCY:-daily}
-      LDAP_SYNC_SCHEDULE_TIME: ${LDAP_SYNC_SCHEDULE_TIME:-02:15}
-      LDAP_SYNC_SCHEDULE_DAY: ${LDAP_SYNC_SCHEDULE_DAY:-sunday}
-
-      # Plex
-      PLEX_OWNER_TOKEN: ${PLEX_OWNER_TOKEN:-}
-      PLEX_SERVER_MACHINE_ID: ${PLEX_SERVER_MACHINE_ID:-}
-      PLEX_SERVER_NAME: ${PLEX_SERVER_NAME:-}
-      
-      # Jellyfin
-      JELLYFIN_SERVER_URL: ${JELLYFIN_SERVER_URL:-http://localhost:8096}
-      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
-      JELLYFIN_APP_NAME: ${JELLYFIN_APP_NAME:-AuthPortal}
-      JELLYFIN_APP_VERSION: ${JELLYFIN_APP_VERSION:-2.0.8}
-
-      # Emby
-      EMBY_SERVER_URL: ${EMBY_SERVER_URL:-http://localhost:8096}
-      EMBY_APP_NAME: ${EMBY_APP_NAME:-AuthPortal}
-      EMBY_APP_VERSION: ${EMBY_APP_VERSION:-2.0.8}
-      EMBY_API_KEY: ${EMBY_API_KEY:-}
-      EMBY_OWNER_USERNAME: ${EMBY_OWNER_USERNAME:-}
-      EMBY_OWNER_ID: ${EMBY_OWNER_ID:-}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- --header='Host: 127.0.0.1' http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
-      interval: 30s
-      timeout: 3s
-      start_period: 20s
-      retries: 3
-    networks: [authnet, database]
-
-volumes:
-  pgdata:
-
-networks:
-  database:
-    internal: true
-  authnet:
-```
-
-
-3) **Run**
 ```bash
-docker compose up -d --build
-# Visit http://localhost:8089
+cp -n auth-portal-full-stack-dev.env .env
+chmod 600 .env
 ```
+
+- Generate `POSTGRES_PASSWORD` and `SESSION_SECRET` independently with
+  `openssl rand -hex 32`. Use URL-safe password characters because Compose
+  embeds the password in the database connection URL. Generate `DATA_KEY`
+  once with `openssl rand -base64 32`. Preserve existing credentials and keys.
+- Set `ADMIN_BOOTSTRAP_USERS` to your administrator identities, for example
+  `alice:alice@example.com`. Choose `MEDIA_SERVER` and fill in the matching
+  provider settings. The local defaults assume http://localhost:8089.
+- Review [database ownership and rollback](docs/postgresql-security.md).
+  PostgreSQL builds locally from `./postgres` and requires UID/GID 999:999.
+  A fresh cluster uses SCRAM. Editing the password in `.env` alone will
+  not change an existing database password.
+
+### Development build
+
+Keep `AUTH_PORTAL_IMAGE=auth-portal:hardened-local`. Build both services
+and open http://localhost:8089. The command checks configuration without
+printing resolved credentials.
+
+```bash
+docker compose -f auth-portal-full-stack-dev_docker-compose.yml config -q
+docker compose -f auth-portal-full-stack-dev_docker-compose.yml up -d --build
+```
+
+### Published application with local PostgreSQL
+
+After publication, set `AUTH_PORTAL_IMAGE=modomofn/auth-portal:v2.0.8` in
+`.env`. Use an already published tag if the candidate is still under review.
+Set the public HTTPS URL, issuer and cookie domain, enable secure cookies,
+and configure your TLS proxy. Restrict access to port 8089. For persistent
+OIDC signing, mount a read-only PEM accessible to the app and set
+`OIDC_SIGNING_KEY_PATH` to the container path, or supply `OIDC_SIGNING_KEY`
+securely. Leaving both blank generates an ephemeral key on startup.
+
+```bash
+docker compose -f auth-portal-full-stack-dev_docker-compose.yml pull auth-portal
+docker compose -f auth-portal-full-stack-dev_docker-compose.yml build postgres
+docker compose -f auth-portal-full-stack-dev_docker-compose.yml up -d --no-build --pull never
+```
+
+Repeat the database build after pin changes. Avoid a full `--build` with
+a published tag because it can tag local application code as that release.
+For Portainer, use a checkout with both build contexts and a builder capable
+of running these steps. A pasted YAML file alone lacks the database build
+context. No PostgreSQL image is published with AuthPortal.
 
 If you plan to use LDAP Sync, point the LDAP environment variables at your existing LDAP implementation, then open `Admin -> LDAP Sync` in AuthPortal to save connection settings, run a manual sync, or enable the built-in scheduler.
 

@@ -4,6 +4,7 @@
 
 ### v2.0.8 candidate
 
+- Compose now forwards all eight portal branding defaults and the session lifetime and SameSite settings. Merge the environment template into existing settings without replacing credentials. New installations must fill in the required values. See the [deployment commands](README.md#quick-start) for local builds and published application images.
 - Resolve five Go standard library advisories by building with Go 1.27.5.
 - Upgrade JWT to 5.4.0 and x/crypto to 0.62.0. Refresh the hardened Alpine 3.24 images, CI actions and release scanners.
 - Build a non-root PostgreSQL 15.20 image without gosu, isolate database networking and scan both architectures. See the [release notes](docs/release-2.0.8.md) for remaining image findings, verification and rollback.

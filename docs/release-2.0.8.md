@@ -53,6 +53,8 @@ Updating the AuthPortal application image alone does not update PostgreSQL.
 
 ## Upgrade and rollback
 
+Compose now forwards all eight portal branding defaults and the session lifetime and SameSite settings. Merge the environment template into existing settings without replacing credentials. New installations must fill in the required values. See the [deployment commands](../README.md#quick-start) for local builds and published application images.
+
 Back up PostgreSQL and encrypted configuration, and retain the current
 image digest and keys. After publication, deploy modomofn/auth-portal:v2.0.8
 with existing settings. No schema or permission changes are introduced.

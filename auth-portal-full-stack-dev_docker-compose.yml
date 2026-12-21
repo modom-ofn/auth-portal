@@ -1,3 +1,4 @@
+# Run from the repository root. See README for local and published images.
 services:
   postgres:
     build: ./postgres
@@ -10,7 +11,7 @@ services:
       POSTGRES_DB: authportaldb
       POSTGRES_USER: authportal
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set-in-.env}
-      # reuse same flag as app
+      # Share the application log level.
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       TZ: ${TZ:-UTC}
     command:
@@ -61,6 +62,8 @@ services:
       TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
       SESSION_SECRET: ${SESSION_SECRET:?set-in-.env}
       SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:?set-in-.env}
+      SESSION_TTL: ${SESSION_TTL:-24h}
+      SESSION_SAMESITE: ${SESSION_SAMESITE:-lax}
       DATA_KEY: ${DATA_KEY:?set-in-.env}
       LOGIN_EXTRA_LINK_URL: ${LOGIN_EXTRA_LINK_URL:-}
       LOGIN_EXTRA_LINK_TEXT: ${LOGIN_EXTRA_LINK_TEXT:-}
@@ -77,6 +80,16 @@ services:
       OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8089}
       TRUSTED_REDIRECT_HOSTS: ${TRUSTED_REDIRECT_HOSTS:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+      # First-run defaults. Saved App Settings take precedence.
+      PORTAL_APP_NAME: ${PORTAL_APP_NAME:-}
+      PORTAL_LOGO_URL: ${PORTAL_LOGO_URL:-}
+      PORTAL_BACKGROUND_COLOR: ${PORTAL_BACKGROUND_COLOR:-}
+      PORTAL_BACKGROUND_URL: ${PORTAL_BACKGROUND_URL:-}
+      PORTAL_BACKGROUND_MODE: ${PORTAL_BACKGROUND_MODE:-}
+      PORTAL_MODAL_COLOR: ${PORTAL_MODAL_COLOR:-}
+      PORTAL_TITLE_COLOR: ${PORTAL_TITLE_COLOR:-}
+      PORTAL_BODY_TEXT_COLOR: ${PORTAL_BODY_TEXT_COLOR:-}
 
       # Admin Config
       ADMIN_BOOTSTRAP_USERS: ${ADMIN_BOOTSTRAP_USERS:?set-in-.env}
@@ -100,7 +113,7 @@ services:
       PLEX_OWNER_TOKEN: ${PLEX_OWNER_TOKEN:-}
       PLEX_SERVER_MACHINE_ID: ${PLEX_SERVER_MACHINE_ID:-}
       PLEX_SERVER_NAME: ${PLEX_SERVER_NAME:-}
-      
+
       # Jellyfin
       JELLYFIN_SERVER_URL: ${JELLYFIN_SERVER_URL:-http://localhost:8096}
       JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}

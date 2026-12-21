@@ -31,6 +31,12 @@ Maintenance fixes target the current stable line and are merged forward into
 
 ## CI and publication
 
+Run `node scripts/check-templates.mjs` from the repository root with Node 26
+and Docker Compose before release. CI renders both image selections with
+disposable credentials and checks variable mappings, provider versions and
+the README image tag against `VERSION`. Preserve existing operator secrets
+when merging template changes.
+
 The development PostgreSQL image builds locally from postgres/Dockerfile.
 The release workflow publishes only the application. Review both PostgreSQL
 scan reports and lifecycle tests before a Compose update.
