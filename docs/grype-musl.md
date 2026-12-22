@@ -38,7 +38,11 @@ falls back to CPE data when its package feed does not settle the match.
 ## Release behavior and revalidation
 
 The [scan script](../scripts/scan-release-image.sh) inventories each
-image without running it. Grype first reports unfiltered findings, then
+image without running it. For a published release index, Buildx reads the
+pinned index and the script requires exactly one Linux manifest per requested
+architecture. It pulls each manifest by its own digest and checks the local
+image platform before extracting the loader or generating the SBOM.
+Grype first reports unfiltered findings, then
 runs with the scoped VEX and --fail-on high. The [verifier](../scripts/verify-grype.mjs)
 requires the reviewed package URL, APK checksum and complete loader hash.
 Only the two listed NVD APK CPE matches may be suppressed as fixed.
