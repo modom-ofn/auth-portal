@@ -97,8 +97,8 @@ jobs:
       - name: Validate Compose and environment templates
         run: node scripts/check-templates.mjs
 
-      - name: Test Grype review boundaries
-        run: node --test scripts/verify-grype.test.mjs
+      - name: Test platform selection and Grype review boundaries
+        run: node --test scripts/select-platform-digest.test.mjs scripts/verify-grype.test.mjs
 
       - name: Validate release notes and links
         run: node scripts/render-release-notes.mjs > "$RUNNER_TEMP/release-notes.md"
