@@ -1,0 +1,17 @@
+# Optional second Compose file. Requires Compose 2.24.4+ and ./postgres.
+services:
+  postgres:
+    image: !reset null
+    build: ./postgres
+    user: "999:999"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    networks: !override [database]
+  auth-portal:
+    networks: !override [authnet, database]
+
+networks:
+  database:
+    internal: true

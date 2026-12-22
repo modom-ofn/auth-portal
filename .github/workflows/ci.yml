@@ -34,9 +34,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: 1.26.11
+          go-version: 1.27.5
           cache-dependency-path: auth-portal/go.sum
 
       - name: Download modules
@@ -74,7 +74,7 @@ jobs:
         run: go vet ./...
 
       - name: Check reachable Go vulnerabilities
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
       - name: Test
         run: go test ./...
@@ -90,9 +90,18 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+
+      - name: Validate Compose and environment templates
+        run: node scripts/check-templates.mjs
+
+      - name: Test Grype review boundaries
+        run: node --test scripts/verify-grype.test.mjs
+
+      - name: Validate release notes and links
+        run: node scripts/render-release-notes.mjs > "$RUNNER_TEMP/release-notes.md"
 
       - name: Run admin smoke tests
         run: node auth-portal/static/admin/smoke-test.mjs
@@ -109,12 +118,16 @@ jobs:
           persist-credentials: false
 
       - name: Scan with TruffleHog
-        uses: trufflesecurity/trufflehog@3bd2b5887eb0efb8fa18bfd1d296032924e4ffdc # v3.99.9
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
           extra_args: --results=verified,unknown
 
   container-build:
-    name: Container build
+    name: ${{ matrix.arch == 'amd64' && 'Container build' || 'Container build (arm64)' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -131,10 +144,22 @@ jobs:
         with:
           context: auth-portal
           file: auth-portal/Dockerfile
-          platforms: linux/amd64
+          platforms: linux/${{ matrix.arch }}
+          load: true
           push: false
           provenance: false
           sbom: false
           build-args: |
             APP_VERSION=ci.${{ github.sha }}
           tags: auth-portal:ci-${{ github.sha }}
+
+      - name: Set up Node.js for evidence verification
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install checksum-pinned Syft and Grype
+        run: bash scripts/install-release-tools.sh
+
+      - name: Rehearse release scan locally
+        run: bash scripts/scan-release-image.sh "auth-portal:ci-${{ github.sha }}" "${{ matrix.arch }}"

@@ -1,0 +1,50 @@
+package,severity,advisory,disposition
+stdlib,CRITICAL,CVE-2025-68121,Removed gosu
+stdlib,CRITICAL,CVE-2026-56857,Removed gosu
+stdlib,CRITICAL,CVE-2026-39821,Removed gosu
+stdlib,CRITICAL,CVE-2026-78663,Removed gosu
+stdlib,HIGH,CVE-2026-39822,Removed gosu
+stdlib,HIGH,CVE-2026-97048,Removed gosu
+stdlib,HIGH,CVE-2026-97047,Removed gosu
+stdlib,HIGH,CVE-2026-97044,Removed gosu
+stdlib,HIGH,CVE-2026-97032,Removed gosu
+stdlib,HIGH,CVE-2026-97031,Removed gosu
+stdlib,HIGH,CVE-2026-94440,Removed gosu
+stdlib,HIGH,CVE-2026-94439,Removed gosu
+stdlib,HIGH,CVE-2026-78669,Removed gosu
+stdlib,HIGH,CVE-2026-78667,Removed gosu
+stdlib,HIGH,CVE-2026-78660,Removed gosu
+stdlib,HIGH,CVE-2026-78659,Removed gosu
+stdlib,HIGH,CVE-2026-56866,Removed gosu
+stdlib,HIGH,CVE-2026-56862,Removed gosu
+stdlib,HIGH,CVE-2026-56859,Removed gosu
+stdlib,HIGH,CVE-2026-56853,Removed gosu
+stdlib,HIGH,CVE-2026-42504,Removed gosu
+stdlib,HIGH,CVE-2026-42499,Removed gosu
+stdlib,HIGH,CVE-2026-39836,Removed gosu
+stdlib,HIGH,CVE-2026-39820,Removed gosu
+stdlib,HIGH,CVE-2026-33818,Removed gosu
+stdlib,HIGH,CVE-2026-33814,Removed gosu
+stdlib,HIGH,CVE-2026-33811,Removed gosu
+stdlib,HIGH,CVE-2026-32283,Removed gosu
+stdlib,HIGH,CVE-2026-32281,Removed gosu
+stdlib,HIGH,CVE-2026-32280,Removed gosu
+stdlib,HIGH,CVE-2026-25679,Removed gosu
+stdlib,HIGH,CVE-2025-61729,Removed gosu
+stdlib,HIGH,CVE-2025-61726,Removed gosu
+stdlib,HIGH,CVE-2025-61725,Removed gosu
+stdlib,HIGH,CVE-2025-61723,Removed gosu
+stdlib,HIGH,CVE-2025-58188,Removed gosu
+stdlib,HIGH,CVE-2025-58187,Removed gosu
+perl,CRITICAL,CVE-2026-151128,No Debian fix
+perl,CRITICAL,CVE-2026-151129,No Debian fix
+perl,HIGH,CVE-2026-148636,No Debian fix
+perl-modules-5.40,CRITICAL,CVE-2026-151128,No Debian fix
+perl-modules-5.40,CRITICAL,CVE-2026-151129,No Debian fix
+perl-modules-5.40,HIGH,CVE-2026-148636,No Debian fix
+krb5,HIGH,CVE-2026-144714,No Debian fix
+krb5,HIGH,CVE-2026-137717,No Debian fix
+krb5,HIGH,CVE-2026-144713,No Debian fix
+libkrb5support0,HIGH,CVE-2026-144714,No Debian fix
+libkrb5support0,HIGH,CVE-2026-137717,No Debian fix
+libkrb5support0,HIGH,CVE-2026-144713,No Debian fix

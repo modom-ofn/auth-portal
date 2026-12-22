@@ -29,7 +29,52 @@ Build metadata is not used for release tags.
 Maintenance fixes target the current stable line and are merged forward into
 `next` while the next major is in development.
 
+## Release readiness
+
+1. Check the release version, upgrade guide and changelog. Prepare
+   `docs/release-X.Y.Z.md` with a matching `# AuthPortal vX.Y.Z` heading.
+   Run `node scripts/render-release-notes.mjs vX.Y.Z` with the intended tag
+   and inspect the output. Relative links resolve against that tag. The
+   release workflow prepends the reviewed body to GitHub's generated notes.
+2. Confirm PR checks and test the previous release against disposable data.
+   Check session continuity and revocation, MFA, roles, and rollback. Keep
+   the session secret and data key unchanged during the upgrade.
+3. Before tagging, build local linux/amd64 and linux/arm64 candidates with
+   the release APP_VERSION. Scan both using the workflow's pinned tools.
+   Verify the Syft CycloneDX inventory, Grype high-severity gate, Trivy
+   results, Docker Scout summary extraction and evidence checksums.
+4. Stop on a failed gate. Review package revisions and vendor evidence.
+   Rebuild and rerun the unmodified gate before tagging. A clean PR check
+   does not exercise publication, attestation or the release-only scans.
+5. After publication, verify both registries, image digests, release text,
+   asset checksums and attestations. Retain the prior version for rollback.
+
+### v2.0.8 rehearsal
+
+The December 22 review confirmed both upstream musl fixes in the pinned
+Docker Hardened packages. Read the [evidence and revalidation procedure](docs/grype-musl.md)
+before changing the runtime. PR CI runs the same Grype gate for both
+architectures using local builds. Release evidence includes both CycloneDX
+inventories, the project's OpenVEX statement and the raw and reviewed
+results together in grype-report.txt. The original SBOM filename and
+attestation refer to AMD64. The second inventory is for ARM64.
+
+The tagged workflow pushes candidate images before scanning and promotes
+tags only after the scan steps succeed.
+
 ## CI and publication
+
+Run `node scripts/check-templates.mjs` from the repository root with Node 26
+and Docker Compose before release. The checker uses /usr/bin/docker on Linux
+and the default Docker Desktop installation on Windows and macOS. CI renders both image selections with
+disposable credentials and checks variable mappings, provider versions and
+the README image tag against `VERSION`. Preserve existing operator secrets
+when merging template changes.
+
+Keep the stock PostgreSQL pin in the base Compose file aligned with the
+optional build in postgres/Dockerfile. Keep historical test fixtures pinned.
+The release workflow publishes only the application. Review both PostgreSQL
+scan reports and lifecycle tests before a Compose update.
 
 - Pull requests and pushes to `main` or `next` run CI without publishing a
   stable package.
@@ -59,9 +104,9 @@ The edge workflow runs only for `next`, so a `main` merge does not publish edge
 images either. A release-drafter configuration file alone does not execute a
 release workflow or change the application version.
 
-PR #180 combines backward-compatible dependency/security maintenance with
-**v2.0.7 patch release preparation**. It sets `VERSION`, the local-build fallback,
-and provider client-version defaults to 2.0.7. Merging it completes release
+The dev maintenance PR combines backward-compatible dependency/security maintenance with
+**v2.0.8 patch release preparation**. It sets `VERSION`, the local-build fallback,
+and provider client-version defaults to 2.0.8. Merging it completes release
 preparation; tagging the reviewed merge commit is still a separate step.
 Docker builds can override the display version through `APP_VERSION` without
 creating a release (for example, temporary UAT images).
@@ -80,10 +125,10 @@ creating a release (for example, temporary UAT images).
 5. Published tags and release assets are never moved or replaced. Corrections
    require a new version.
 
-For a stable v2.0.7 release, successful publication would create the GitHub
-Release `AuthPortal v2.0.7` with generated notes, SBOM, scan reports, and
-checksums. Both Docker Hub and GHCR would receive `v2.0.7`, `v2.0`, `v2`, and
-`latest`; the existing exact `v2.0.6` tag and release remain intact. Publication
+For a stable v2.0.8 release, successful publication would create the GitHub
+Release `AuthPortal v2.0.8` with reviewed and generated notes, SBOM, scan reports, and
+checksums. Both Docker Hub and GHCR would receive `v2.0.8`, `v2.0`, `v2`, and
+`latest`; the existing exact `v2.0.7` tag and release remain intact. Publication
 is conditional on the workflow gates succeeding. A failed run can leave
 candidate images or partially completed publication; inspect the run before
 recovery rather than assuming that all registries/releases changed together.

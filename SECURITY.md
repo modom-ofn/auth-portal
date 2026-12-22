@@ -8,18 +8,20 @@ Security fixes are provided for actively maintained release lines. Anything outs
 
 | Version line | Status | Notes |
 | ------------ | ------ | ----- |
-| `v2.0.7` | ✅ Supported release target | Security maintenance release; image availability requires successful tagged publication. |
+| `v2.0.8` | ✅ Supported release target | Security maintenance release; image availability requires successful tagged publication. |
+| `v2.0.7` | Supported | Previous stable patch. |
 | `v2.0.6` | ✅ Supported | Previous patch release covered during the upgrade overlap window. |
 | `v2.0.5` | ✅ Supported | Earlier patch release covered during the upgrade overlap window. |
 | `main` branch | ✅ Supported | Stable integration branch; validated commits are eligible for the next tagged release. |
 | `next` branch | ✅ Supported | Pre-release integration branch published through the `edge` container channel. |
 | `< v2.0.5` | ❌ End-of-life | Please upgrade to a supported release. |
 
-This source tree prepares v2.0.7, including Go 1.26.11 and refreshed hardened
+This source tree prepares v2.0.8, including Go 1.27.5 and refreshed hardened
 images. The release workflow must finish successfully before operators can pull
-the v2.0.7 image or receive it through `latest`. These changes do not retrofit
-fixes into the existing v2.0.6 image. Image scan results are dated evidence; the
-dependency audit records outstanding PostgreSQL image findings separately.
+the v2.0.8 image or receive it through `latest`. These changes do not retrofit
+fixes into the existing v2.0.7 image. Image scan results are dated evidence; the
+[database security guide](docs/postgresql-security.md) records remaining findings.
+Weekly and PR scans report upstream PostgreSQL findings. The optional hardened build blocks fixable critical/high Trivy matches. See the [upgrade guide](docs/upgrade-2.0.8.md).
 
 When a new minor series ships, the previous series remains supported for at least 90 days. I will post deprecation notices in the release notes and CHANGELOG when a branch approaches end-of-life.
 
@@ -82,4 +84,4 @@ If you spot an issue or have questions about these scans, please open an issue o
 - **Token privacy for OIDC:** access/refresh tokens are stored as deterministic SHA-256 digests, limiting exposure if databases or logs leak.
 - **OAuth governance:** OAuth client changes now produce persistent server-side audit history with operator-supplied change reasons, and custom OAuth scopes are validated against the RBAC permission catalog before they can be assigned or granted.
 - **Operational logging caution:** because the admin Logs tab can surface recent application log lines in-browser, operators should avoid writing secrets to logs and should keep `admin.access` assignments tightly scoped.
-- **Runtime hygiene:** containers are built with Docker Hardened Images for both build and runtime (`dhi.io/golang:1.26.11-alpine3.23-dev` -> `dhi.io/alpine-base:3.23-alpine3.23`), keep only CA certs/tzdata in the final layer, and run as non-root UID 65532 to shrink the attack surface.
+- **Runtime hygiene:** containers are built with Docker Hardened Images for both build and runtime (`dhi.io/golang:1.27.5-alpine3.24-dev` -> `dhi.io/alpine-base:3.24-alpine3.24`), keep only CA certs/tzdata in the final layer, and run as non-root UID 65532 to shrink the attack surface.
