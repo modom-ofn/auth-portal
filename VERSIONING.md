@@ -51,15 +51,14 @@ Maintenance fixes target the current stable line and are merged forward into
 
 ### v2.0.8 rehearsal
 
-The local rehearsal on 2026-12-21 used application source from 84da207.
-Grype 0.124.0 with the December 21 DB returned a blocking high match on
-both platforms for [CVE-2026-40200](https://nvd.nist.gov/vuln/detail/CVE-2026-40200).
-Its generic CPE match uses musl 1.2.6 and omits the APK revision.
-[Alpine 3.24](https://secdb.alpinelinux.org/v3.24/main.json) lists fixes
-for CVE-2026-6042 in r1 and CVE-2026-40200 in r2. The pinned runtime
-reports ID=dhi and ships Docker's build of 1.2.6-r3. Treat Alpine results
-as supporting evidence. Check the [Docker advisory feed](https://github.com/docker-hardened-images/advisories)
-for the actual package. No exception or distribution override is configured.
+The December 22 review confirmed both upstream musl fixes in the pinned
+Docker Hardened packages. Read the [evidence and revalidation procedure](docs/grype-musl.md)
+before changing the runtime. PR CI runs the same Grype gate for both
+architectures using local builds. Release evidence includes both CycloneDX
+inventories, the project's OpenVEX statement and the raw and reviewed
+results together in grype-report.txt. The original SBOM filename and
+attestation refer to AMD64. The second inventory is for ARM64.
+
 The tagged workflow pushes candidate images before scanning and promotes
 tags only after the scan steps succeed.
 

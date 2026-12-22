@@ -97,6 +97,9 @@ jobs:
       - name: Validate Compose and environment templates
         run: node scripts/check-templates.mjs
 
+      - name: Test Grype review boundaries
+        run: node --test scripts/verify-grype.test.mjs
+
       - name: Validate release notes and links
         run: node scripts/render-release-notes.mjs > "$RUNNER_TEMP/release-notes.md"
 
@@ -120,7 +123,11 @@ jobs:
           extra_args: --results=verified,unknown
 
   container-build:
-    name: Container build
+    name: ${{ matrix.arch == 'amd64' && 'Container build' || 'Container build (arm64)' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -137,10 +144,22 @@ jobs:
         with:
           context: auth-portal
           file: auth-portal/Dockerfile
-          platforms: linux/amd64
+          platforms: linux/${{ matrix.arch }}
+          load: true
           push: false
           provenance: false
           sbom: false
           build-args: |
             APP_VERSION=ci.${{ github.sha }}
           tags: auth-portal:ci-${{ github.sha }}
+
+      - name: Set up Node.js for evidence verification
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install checksum-pinned Syft and Grype
+        run: bash scripts/install-release-tools.sh
+
+      - name: Rehearse release scan locally
+        run: bash scripts/scan-release-image.sh "auth-portal:ci-${{ github.sha }}" "${{ matrix.arch }}"

@@ -1,0 +1,39 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/modom-ofn/auth-portal/security/vex/dhi-musl-1.2.6-r3",
+  "author": "AuthPortal project",
+  "timestamp": "2026-12-22T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-40200"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/dhi/musl@1.2.6-r3?arch=x86_64&distro=dhi-3.24"
+        },
+        {
+          "@id": "pkg:apk/dhi/musl@1.2.6-r3?arch=aarch64&distro=dhi-3.24"
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "DHI musl 1.2.6-r3 is built from Alpine aports 8f79d39391b46d6dbf1800fb68b8212a21d5ee2e with CVE-2026-40200.patch. See docs/grype-musl.md for binary verification."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-6042"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/dhi/musl@1.2.6-r3?arch=x86_64&distro=dhi-3.24"
+        },
+        {
+          "@id": "pkg:apk/dhi/musl@1.2.6-r3?arch=aarch64&distro=dhi-3.24"
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "DHI musl 1.2.6-r3 is built from Alpine aports 8f79d39391b46d6dbf1800fb68b8212a21d5ee2e with CVE-2026-6042.patch. See docs/grype-musl.md for binary verification."
+    }
+  ]
+}

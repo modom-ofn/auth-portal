@@ -173,26 +173,23 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-      - name: Install Syft
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.local/bin"
-          version="v1.58.0"
-          checksum="8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8"
-          url="https://github.com/anchore/syft/releases/download/${version}/syft_${version#v}_linux_amd64.tar.gz"
-          curl --proto '=https' --proto-redir '=https' -sSfL "$url" -o /tmp/syft.tgz
-          echo "$checksum  /tmp/syft.tgz" | sha256sum -c -
-          tar -xzf /tmp/syft.tgz -C /tmp syft
-          install /tmp/syft "$HOME/.local/bin/syft"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Set up Node.js for evidence verification
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
 
-      - name: Generate release SBOM
-        shell: bash
+      - name: Install checksum-pinned Syft and Grype
+        run: bash scripts/install-release-tools.sh
+
+      - name: Scan both platform images before promotion
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           set -euo pipefail
-          syft "${GHCR_IMAGE}@${{ steps.build.outputs.digest }}" \
-            -o cyclonedx-json > auth-portal-sbom.cdx.json
+          cp docs/dhi-musl.vex.json dhi-musl.vex.json
+          for arch in amd64 arm64; do
+            bash scripts/scan-release-image.sh "$GHCR_IMAGE@$DIGEST" "$arch"
+          done
 
       - name: Attest GHCR image SBOM
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -201,26 +198,6 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           sbom-path: auth-portal-sbom.cdx.json
           push-to-registry: true
-
-      - name: Install Grype
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.local/bin"
-          version="v0.124.0"
-          checksum="eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe"
-          url="https://github.com/anchore/grype/releases/download/${version}/grype_${version#v}_linux_amd64.tar.gz"
-          curl --proto '=https' --proto-redir '=https' -sSfL "$url" -o /tmp/grype.tgz
-          echo "$checksum  /tmp/grype.tgz" | sha256sum -c -
-          tar -xzf /tmp/grype.tgz -C /tmp grype
-          install /tmp/grype "$HOME/.local/bin/grype"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Scan SBOM with Grype
-        shell: bash
-        run: |
-          set -euo pipefail
-          grype sbom:auth-portal-sbom.cdx.json -o table --fail-on high | tee grype-report.txt
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -305,6 +282,8 @@ jobs:
           set -euo pipefail
           sha256sum \
             auth-portal-sbom.cdx.json \
+            auth-portal-arm64-sbom.cdx.json \
+            dhi-musl.vex.json \
             grype-report.txt \
             trivy-report.txt \
             docker-scout.md > SHA256SUMS
@@ -315,6 +294,8 @@ jobs:
           name: auth-portal-release-${{ env.RELEASE_VERSION }}
           path: |
             auth-portal-sbom.cdx.json
+            auth-portal-arm64-sbom.cdx.json
+            dhi-musl.vex.json
             grype-report.txt
             trivy-report.txt
             docker-scout.md
@@ -336,6 +317,8 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             auth-portal-sbom.cdx.json
+            auth-portal-arm64-sbom.cdx.json
+            dhi-musl.vex.json
             grype-report.txt
             trivy-report.txt
             docker-scout.md

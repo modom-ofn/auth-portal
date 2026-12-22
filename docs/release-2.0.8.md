@@ -48,10 +48,11 @@ Live provider logins and operator databases were outside the rehearsal.
 
 Docker Scout reported no vulnerabilities in local AMD64 and ARM64 app
 builds. Trivy found no fixable high or critical matches in the Go binary.
-The initial Grype scan matched musl 1.2.6-r3 to CVE-2026-40200 (high)
-and CVE-2026-6042 (medium) using the upstream 1.2.6 version. See the
-[release checklist](../VERSIONING.md#release-readiness) and review the
-published scan evidence for the actual tagged images.
+Grype's upstream matches for CVE-2026-40200 and CVE-2026-6042 omit
+the APK revision. Both patches are present in the reviewed musl 1.2.6-r3
+builds. The [package evidence](grype-musl.md) explains the two scoped
+OpenVEX decisions. Both raw and reviewed findings remain in the release
+report. Other high and critical findings still block promotion.
 
 **PostgreSQL hardening is optional.** Existing deployments can keep their
 database. The standard template pulls official 15.20 (8 critical and 41 high
