@@ -1,4 +1,4 @@
-FROM postgres:15.20@sha256:dc4093953f104054d485ef4829eb20b7e72d7aec8851de75408333d4002f9dcd AS base
+FROM postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6 AS base
 # The upstream entrypoint only needs gosu when started as root.
 RUN test "$(id -u postgres)" = 999 && rm /usr/local/bin/gosu
 # Preserve merged-usr symlinks and writable directory modes across architectures.
