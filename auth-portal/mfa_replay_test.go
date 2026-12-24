@@ -25,48 +25,10 @@ func TestTOTPMatchedStep(t *testing.T) {
 
 // Only run schema tests in a new disposable container. Never use DATABASE_URL.
 func TestMFAReplayPostgres(t *testing.T) {
-	image := os.Getenv("MFA_TEST_POSTGRES_IMAGE")
-	if image == "" {
-		t.Skip("set MFA_TEST_POSTGRES_IMAGE to run the Docker integration test")
-	}
-	password, err := generateTOTPSecret()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("POSTGRES_PASSWORD", password)
-	out, err := exec.Command("docker", "run", "--rm", "-d", "-p", "127.0.0.1::5432", "-e", "POSTGRES_PASSWORD", image).Output()
-	if err != nil {
-		t.Fatalf("start test database: %v", err)
-	}
-	id := strings.TrimSpace(string(out))
-	defer func() {
-		if err := exec.Command("docker", "rm", "-f", id).Run(); err != nil {
-			t.Error(err)
-		}
-	}()
-	out, err = exec.Command("docker", "port", id, "5432/tcp").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	dsn := "postgres://postgres:" + password + "@" + strings.TrimSpace(string(out)) + "/postgres?sslmode=disable&connect_timeout=2"
+	dsn := startReplayDatabase(t)
 	prev := db
 	defer func() { db = prev }()
-	connect := func() {
-		pool, err := sql.Open("postgres", dsn)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { pool.Close() })
-		db = pool
-		for i := 0; i < 100; i++ {
-			if db.Ping() == nil {
-				return
-			}
-			time.Sleep(200 * time.Millisecond)
-		}
-		t.Fatal("database did not become ready")
-	}
-	connect()
+	connectReplayDatabase(t, dsn)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -90,34 +52,11 @@ func TestMFAReplayPostgres(t *testing.T) {
 	}
 	claim("original", 100, true)
 	must(db.Close())
-	connect()
+	connectReplayDatabase(t, dsn)
 	must(createSchema())
 	claim("original", 100, false)
 	claim("original", 99, false)
-	results := make(chan error, 12)
-	start := make(chan struct{})
-	for i := 0; i < cap(results); i++ {
-		go func() {
-			<-start
-			ok, err := consumeMFACounter(1, "original", 101)
-			if err == nil && !ok {
-				err = sql.ErrNoRows
-			}
-			results <- err
-		}()
-	}
-	close(start)
-	wins := 0
-	for i := 0; i < cap(results); i++ {
-		if err := <-results; err == nil {
-			wins++
-		} else if !errors.Is(err, sql.ErrNoRows) {
-			t.Error(err)
-		}
-	}
-	if wins != 1 {
-		t.Fatalf("concurrent successes: %d", wins)
-	}
+	checkConcurrentConsumption(t)
 	must(beginMFAEnrollment(1, "replacement", "totp-sha1", 6, 30, 1))
 	codes := []string{"fixture-recovery"}
 	if err := markMFASecretVerified(1, "original", 102, codes); !errors.Is(err, sql.ErrNoRows) {
@@ -146,33 +85,108 @@ func TestMFAReplayPostgres(t *testing.T) {
 	must(beginMFAEnrollment(1, sealed, "totp-sha1", 6, 30, 1))
 	must(markMFASecretVerified(1, sealed, 52, codes))
 	code := hotpValue(key, time.Now().Unix()/30, 6)
-	challenge := func(want int) {
-		t.Helper()
-		pending := httptest.NewRecorder()
-		must(setPendingMFACookie(pending, "fixture-id", "fixture"))
-		r := httptest.NewRequest("POST", "/mfa/challenge", strings.NewReader(`{"code":"`+code+`"}`))
-		r.Header.Set("Content-Type", "application/json")
-		for _, cookie := range pending.Result().Cookies() {
-			r.AddCookie(cookie)
+	run("ALTER TABLE user_mfa ADD CONSTRAINT reject_counter CHECK(last_used_counter <= 52)")
+	checkReplayChallenge(t, code, 500)
+	run("ALTER TABLE user_mfa DROP CONSTRAINT reject_counter")
+	checkReplayChallenge(t, code, 200)
+	checkReplayChallenge(t, code, 401)
+}
+
+func startReplayDatabase(t *testing.T) string {
+	t.Helper()
+	image := os.Getenv("MFA_TEST_POSTGRES_IMAGE")
+	if image == "" {
+		t.Skip("set MFA_TEST_POSTGRES_IMAGE to run the Docker integration test")
+	}
+	password, err := generateTOTPSecret()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("POSTGRES_PASSWORD", password)
+	out, err := exec.Command("docker", "run", "--rm", "-d", "-p", "127.0.0.1::5432", "-e", "POSTGRES_PASSWORD", image).Output()
+	if err != nil {
+		t.Fatalf("start test database: %v", err)
+	}
+	id := strings.TrimSpace(string(out))
+	t.Cleanup(func() {
+		if err := exec.Command("docker", "rm", "-f", id).Run(); err != nil {
+			t.Error(err)
 		}
-		w := httptest.NewRecorder()
-		mfaChallengeVerifyHandler(w, r)
-		if w.Code != want {
-			t.Fatalf("challenge status %d, want %d", w.Code, want)
+	})
+	out, err = exec.Command("docker", "port", id, "5432/tcp").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "postgres://postgres:" + password + "@" + strings.TrimSpace(string(out)) + "/postgres?sslmode=disable&connect_timeout=2"
+
+}
+func connectReplayDatabase(t *testing.T, dsn string) {
+	t.Helper()
+	pool, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { pool.Close() })
+	db = pool
+	for i := 0; i < 100; i++ {
+		if db.Ping() == nil {
+			return
 		}
-		issued := false
-		for _, cookie := range w.Result().Cookies() {
-			if cookie.Name == sessionCookie && cookie.Value != "" {
-				issued = true
+		time.Sleep(200 * time.Millisecond)
+	}
+	t.Fatal("database did not become ready")
+}
+func checkConcurrentConsumption(t *testing.T) {
+	t.Helper()
+	results := make(chan error, 12)
+	start := make(chan struct{})
+	for i := 0; i < cap(results); i++ {
+		go func() {
+			<-start
+			ok, err := consumeMFACounter(1, "original", 101)
+			if err == nil && !ok {
+				err = sql.ErrNoRows
 			}
-		}
-		if issued != (want == 200) {
-			t.Fatalf("unexpected session issuance for status %d", want)
+			results <- err
+		}()
+	}
+	close(start)
+	wins := 0
+	for i := 0; i < cap(results); i++ {
+		if err := <-results; err == nil {
+			wins++
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			t.Error(err)
 		}
 	}
-	run("ALTER TABLE user_mfa ADD CONSTRAINT reject_counter CHECK(last_used_counter <= 52)")
-	challenge(500)
-	run("ALTER TABLE user_mfa DROP CONSTRAINT reject_counter")
-	challenge(200)
-	challenge(401)
+	if wins != 1 {
+		t.Fatalf("concurrent successes: %d", wins)
+	}
+
+}
+func checkReplayChallenge(t *testing.T, code string, want int) {
+	t.Helper()
+	pending := httptest.NewRecorder()
+	if err := setPendingMFACookie(pending, "fixture-id", "fixture"); err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("POST", "/mfa/challenge", strings.NewReader(`{"code":"`+code+`"}`))
+	r.Header.Set("Content-Type", "application/json")
+	for _, cookie := range pending.Result().Cookies() {
+		r.AddCookie(cookie)
+	}
+	w := httptest.NewRecorder()
+	mfaChallengeVerifyHandler(w, r)
+	if w.Code != want {
+		t.Fatalf("challenge status %d, want %d", w.Code, want)
+	}
+	issued := false
+	for _, cookie := range w.Result().Cookies() {
+		if cookie.Name == sessionCookie && cookie.Value != "" {
+			issued = true
+		}
+	}
+	if issued != (want == 200) {
+		t.Fatalf("unexpected session issuance for status %d", want)
+	}
 }
