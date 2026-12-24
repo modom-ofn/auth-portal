@@ -45,7 +45,7 @@
         <div id="pending-panel" class="mfa-panel">
           <div style="display:flex;flex-direction:column;gap:.75rem">
             <h2 style="margin:0">Step 1: Add to your authenticator</h2>
-            <p class="muted">Scan the QR code or paste the secret below into your authenticator app.</p>
+            <p class="muted">Scan the QR code or enter the secret below in your authenticator app. Keep both private.</p>
             <div id="qr-container" class="mfa-qr"></div>
             <div class="mfa-secret">
               <code id="totp-secret"></code>
@@ -82,6 +82,6 @@
     </footer>
   </div>
 
-  <script src="/static/mfa_enroll.js" defer></script>
+  <script src="/static/mfa_enroll.js?v=2.0.9" defer></script>
 </body>
 </html>

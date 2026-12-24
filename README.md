@@ -112,6 +112,7 @@ AuthPortal authenticates users directly against their connected media server acc
 ## What's Available in v2.0.9
 
 - **Single-use authenticator codes:** After enrollment or successful verification, wait for a fresh code before signing in again. See the [v2.0.9 release notes](docs/release-2.0.9.md).
+- **Local QR codes:** AuthPortal generates authenticator QR images in memory. No external QR service or additional container is required.
 - **RBAC is now built into AuthPortal:** AuthPortal now has database-backed roles, permissions, role bindings, and permission middleware instead of relying only on a broad admin flag.
 - **Access Control admin tab:** operators can create custom roles and custom permissions, assign permissions to roles, and manage manual user-role bindings from the browser.
 - **Permission-aware app entitlements:** App Settings service buttons can require a selected custom permission, and downstream OAuth/OIDC clients can request those same permissions as scopes.
@@ -469,7 +470,7 @@ DEBUG plex: resources match via machine id
   - `POST /mfa/challenge/verify`  JSON `{ ok, redirect, recoveryUsed, remainingRecoveryCodes }`; accepts optional `next` for OIDC continuation and rotates the session cookie on success.
   - `GET /mfa/enroll`  HTML enrollment UI for authenticated users.
   - `GET /mfa/enroll/status`  JSON summary of enrollment state (enabled/pending timestamps, remaining recovery codes).
-  - `POST /mfa/enroll/start`  JSON `{ ok, secret, otpauth, digits, period, drift, enforced, previouslyEnabled }` to seed authenticator apps.
+  - `POST /mfa/enroll/start` returns the secret, `otpauth` URI and an optional base64 PNG in `qrCodePng`, along with the issuer, account and MFA settings. Treat the entire response as sensitive. Use manual entry if the image is unavailable.
   - `POST /mfa/enroll/verify`  JSON `{ ok, recoveryCodes }` confirming enrollment and returning fresh recovery codes.
 
 - **OAuth 2.1 / OIDC**

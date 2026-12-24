@@ -5,6 +5,19 @@ change, key rotation or MFA re-enrollment is required. PostgreSQL hardening
 remains optional. For earlier installations, review the
 [v2.0.8 guide](upgrade-2.0.8.md) first.
 
+## Authenticator enrollment
+
+Older enrollment pages requested a QR image from a third party using the
+setup URI, which includes the MFA secret. The new server generates the PNG
+in memory. Existing enrollments continue working. If your policy requires
+replacing previously shared secrets, rotate them after upgrading and save
+the replacement recovery codes. Confirm account recovery access first.
+
+Close old enrollment tabs, purge cached enrollment pages and scripts from
+any reverse proxy, and reload before starting enrollment. Honor `no-store`
+on MFA responses. Never save or log setup URIs, QR images or recovery codes.
+Rolling back to v2.0.8 also restores the external QR behavior.
+
 ## Before deployment
 
 1. Record the previous application digest. Back up PostgreSQL, roles,

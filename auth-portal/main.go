@@ -620,7 +620,7 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 
 		// Global CSP (the /auth/forward response can set its own relaxed CSP for inline JS)
 		w.Header().Set("Content-Security-Policy",
-			"default-src 'self'; img-src 'self' data: https://plex.tv https://api.qrserver.com; style-src 'self' 'unsafe-inline'; script-src 'self'")
+			"default-src 'self'; img-src 'self' data: https://plex.tv; style-src 'self' 'unsafe-inline'; script-src 'self'")
 
 		// HSTS only if base URL is HTTPS or you know you're behind TLS
 		if strings.HasPrefix(strings.ToLower(appBaseURL), "https://") || forceHSTS {

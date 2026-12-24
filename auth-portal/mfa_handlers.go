@@ -28,6 +28,7 @@ type mfaStartResponse struct {
 	OK                bool   `json:"ok"`
 	Secret            string `json:"secret"`
 	Otpauth           string `json:"otpauth"`
+	QRCodePNG         []byte `json:"qrCodePng,omitempty"`
 	Issuer            string `json:"issuer"`
 	Account           string `json:"account"`
 	Digits            int    `json:"digits"`
@@ -139,6 +140,7 @@ func mfaEnrollmentStartHandler(w http.ResponseWriter, r *http.Request) {
 		OK:                true,
 		Secret:            secret,
 		Otpauth:           otpauth,
+		QRCodePNG:         enrollmentQRPNG(otpauth),
 		Issuer:            mfaIssuer,
 		Account:           account,
 		Digits:            digits,
@@ -240,7 +242,7 @@ func mfaChallengeVerifyHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !validated {
-		mfaError(w, http.StatusUnauthorized, "invalid or expired code")
+		mfaError(w, http.StatusUnauthorized, "Unable to verify this code. Wait for a new authenticator code or use an unused recovery code.")
 		return
 	}
 

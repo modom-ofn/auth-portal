@@ -4,6 +4,8 @@
 
 ### v2.0.9 candidate
 
+- Render authenticator QR codes locally, retain manual entry, and explain how to retry a failed MFA challenge.
+
 - Address [#193](https://github.com/modom-ofn/auth-portal/issues/193) by consuming each authenticator time step once per enrollment. See the [migration and rollback guide](docs/upgrade-2.0.9.md).
 
 ## v2.0.8 - 2026-12-22

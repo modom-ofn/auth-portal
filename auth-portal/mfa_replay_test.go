@@ -90,6 +90,7 @@ func TestMFAReplayPostgres(t *testing.T) {
 	run("ALTER TABLE user_mfa DROP CONSTRAINT reject_counter")
 	checkReplayChallenge(t, code, 200)
 	checkReplayChallenge(t, code, 401)
+	checkLocalEnrollment(t)
 }
 
 func startReplayDatabase(t *testing.T) string {
@@ -179,6 +180,9 @@ func checkReplayChallenge(t *testing.T, code string, want int) {
 	mfaChallengeVerifyHandler(w, r)
 	if w.Code != want {
 		t.Fatalf("challenge status %d, want %d", w.Code, want)
+	}
+	if want == 401 && !strings.Contains(w.Body.String(), "new authenticator code") {
+		t.Fatal("missing retry guidance")
 	}
 	issued := false
 	for _, cookie := range w.Result().Cookies() {
