@@ -8,7 +8,8 @@ Security fixes are provided for actively maintained release lines. Anything outs
 
 | Version line | Status | Notes |
 | ------------ | ------ | ----- |
-| `v2.0.8` | ✅ Supported release target | Security maintenance release; image availability requires successful tagged publication. |
+| `v2.0.9` | Release target | TOTP replay protection pending publication. |
+| `v2.0.8` | Supported | Does not enforce single-use authenticator codes. |
 | `v2.0.7` | Supported | Previous stable patch. |
 | `v2.0.6` | ✅ Supported | Previous patch release covered during the upgrade overlap window. |
 | `v2.0.5` | ✅ Supported | Earlier patch release covered during the upgrade overlap window. |
@@ -16,10 +17,7 @@ Security fixes are provided for actively maintained release lines. Anything outs
 | `next` branch | ✅ Supported | Pre-release integration branch published through the `edge` container channel. |
 | `< v2.0.5` | ❌ End-of-life | Please upgrade to a supported release. |
 
-This source tree prepares v2.0.8, including Go 1.27.5 and refreshed hardened
-images. The release workflow must finish successfully before operators can pull
-the v2.0.8 image or receive it through `latest`. These changes do not retrofit
-fixes into the existing v2.0.7 image. Image scan results are dated evidence; the
+See the [v2.0.9 upgrade guide](docs/upgrade-2.0.9.md) for the MFA migration and rollback limitations. Image scan results are dated evidence; the
 [database security guide](docs/postgresql-security.md) records remaining findings.
 Weekly and PR scans report upstream PostgreSQL findings. The optional hardened build blocks fixable critical/high Trivy matches. See the [upgrade guide](docs/upgrade-2.0.8.md).
 

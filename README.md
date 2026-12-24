@@ -1,4 +1,4 @@
-# AuthPortal (v2.0.8)
+# AuthPortal (v2.0.9)
 
 [![Docker Pulls](https://img.shields.io/docker/pulls/modomofn/auth-portal.svg)](https://hub.docker.com/r/modomofn/auth-portal)
 [![Docker Image Size](https://img.shields.io/docker/image-size/modomofn/auth-portal/latest)](https://hub.docker.com/r/modomofn/auth-portal)
@@ -79,7 +79,7 @@ AuthPortal authenticates users directly against their connected media server acc
 ## Table of Contents
 
 - [Features](#features)
-- [What's Available in v2.0.8](#whats-available-in-v208)
+- [What's Available in v2.0.9](#whats-available-in-v209)
 - [LDAP Sync](#ldap-sync)
 - [Quick Start](#quick-start)
 - [Configuration](#configuration)
@@ -105,12 +105,13 @@ AuthPortal authenticates users directly against their connected media server acc
 - [AI-Assisted Development](#ai-assisted-development)
 - [Contributing](#contributing)
 - [License](#license)
-- [Upgrade Guide (to v2.0.8)](#upgrade-guide-to-v208)
+- [Upgrade Guide (to v2.0.9)](#upgrade-guide-to-v209)
 
 ---
 
-## What's Available in v2.0.8
+## What's Available in v2.0.9
 
+- **Single-use authenticator codes:** After enrollment or successful verification, wait for a fresh code before signing in again. See the [v2.0.9 release notes](docs/release-2.0.9.md).
 - **RBAC is now built into AuthPortal:** AuthPortal now has database-backed roles, permissions, role bindings, and permission middleware instead of relying only on a broad admin flag.
 - **Access Control admin tab:** operators can create custom roles and custom permissions, assign permissions to roles, and manage manual user-role bindings from the browser.
 - **Permission-aware app entitlements:** App Settings service buttons can require a selected custom permission, and downstream OAuth/OIDC clients can request those same permissions as scopes.
@@ -201,7 +202,7 @@ docker compose -f auth-portal-full-stack-dev_docker-compose.yml up -d --build
 
 ### Published application with standard PostgreSQL
 
-After publication, set `AUTH_PORTAL_IMAGE=modomofn/auth-portal:v2.0.8` in
+After publication, set `AUTH_PORTAL_IMAGE=modomofn/auth-portal:v2.0.9` in
 `.env`. Use an already published tag if the candidate is still under review.
 Set the public HTTPS URL, issuer and cookie domain, enable secure cookies,
 and configure your TLS proxy. Restrict access to port 8089. For persistent
@@ -647,15 +648,14 @@ GPL-3.0  https://opensource.org/license/gpl-3-0/
 
 ---
 
-## Upgrade Guide (to v2.0.8)
+## Upgrade Guide (to v2.0.9)
 
-**Existing v2.0.7 installations can upgrade just the application.**
-Keep your existing PostgreSQL service, volume, credentials and keys.
-Follow the [step-by-step upgrade and rollback guide](docs/upgrade-2.0.8.md).
-PostgreSQL hardening is optional. Review the [release notes and database image findings](docs/release-2.0.8.md) before deployment.
+**Upgrading from v2.0.8:** Keep your PostgreSQL service, volume, credentials and keys.
+Startup adds a nullable MFA counter automatically. Stop older app replicas before
+switching. See the [upgrade and rollback guide](docs/upgrade-2.0.9.md).
+PostgreSQL hardening remains optional.
 
-1) After v2.0.8 is published, pull `modomofn/auth-portal:v2.0.8` for the Go
-   1.27.5, dependency, and hardened-image security updates. Publication also
+1) After publication, pull `modomofn/auth-portal:v2.0.9` for TOTP replay protection. Publication also
    updates `latest`; the exact version tag is preferable for repeatable
    deployments. Deployments upgrading from
    versions before v2.0.5 also receive the RBAC, built-in LDAP Sync, and OAuth
