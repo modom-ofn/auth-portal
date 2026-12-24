@@ -79,6 +79,12 @@ jobs:
       - name: Test
         run: go test ./...
 
+      - name: Verify MFA replay protection on disposable PostgreSQL
+        run: |
+          export MFA_TEST_POSTGRES_IMAGE="$(awk 'NR==1 {print $2}' ../postgres/Dockerfile)"
+          test -n "$MFA_TEST_POSTGRES_IMAGE"
+          go test -count=1 -run '^TestMFAReplayPostgres$' .
+
   admin-smoke:
     name: Admin smoke tests
     runs-on: ubuntu-latest
