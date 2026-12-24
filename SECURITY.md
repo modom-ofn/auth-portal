@@ -57,7 +57,8 @@ AuthPortal layers AES-GCM token sealing, HTTP-only JWT sessions, RBAC authorizat
 Automated security checks run on this project:
 
 - Syft SBOM + Grype: SBOM generated from the built image; Grype scans that SBOM.
-- TruffleHog: secret scanning in main/next CI and tagged release workflows.
+- TruffleHog scans PRs, pushes, manual CI runs and releases. A separate weekly
+  [history audit](docs/historical-secret-scan-review.md) checks older commits offline.
 - git-secrets: local pre-commit and commit-message guardrail to catch credentials before they land in git history.
 - govulncheck: reachable Go vulnerability checks in pull-request and main/next CI.
 - GitHub CodeQL: repository-configured analysis of Go, JavaScript/TypeScript,

@@ -119,12 +119,16 @@ jobs:
       - name: Prepare reviewed release notes before publishing candidates
         run: node scripts/render-release-notes.mjs "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
 
+      - name: Select previous stable release
+        id: range
+        run: bash scripts/secret-scan-base.sh release
+
       - name: Secret scan
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
         with:
-          base: ${{ format('{0}^', needs.validate-version.outputs.sha) }}
-          head: ${{ needs.validate-version.outputs.sha }}
-          version: 3.100.2
+          base: ${{ steps.range.outputs.base }}
+          head: ${{ steps.range.outputs.head }}
+          version: '3.101.0'
           extra_args: --results=verified,unknown
 
       - name: Set up QEMU
