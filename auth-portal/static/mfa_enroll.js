@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const byId = id => document.getElementById(id);
   const status = byId('status-block');
   const start = byId('start-enroll');
@@ -146,5 +146,5 @@ document.addEventListener('DOMContentLoaded', () => {
   reset.addEventListener('click', startEnrollment);
   form.addEventListener('submit', verify);
   if (new URLSearchParams(globalThis.location.search).has('pending')) pending.style.display = 'flex';
-  refreshStatus();
+  await refreshStatus();
 });
