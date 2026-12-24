@@ -28,6 +28,7 @@ type mfaStartResponse struct {
 	OK                bool   `json:"ok"`
 	Secret            string `json:"secret"`
 	Otpauth           string `json:"otpauth"`
+	QRCodePNG         []byte `json:"qrCodePng,omitempty"`
 	Issuer            string `json:"issuer"`
 	Account           string `json:"account"`
 	Digits            int    `json:"digits"`
@@ -59,6 +60,7 @@ type mfaChallengeVerifyResponse struct {
 }
 
 type mfaVerificationContext struct {
+	sealed string
 	secret string
 	digits int
 	period int
@@ -138,6 +140,7 @@ func mfaEnrollmentStartHandler(w http.ResponseWriter, r *http.Request) {
 		OK:                true,
 		Secret:            secret,
 		Otpauth:           otpauth,
+		QRCodePNG:         enrollmentQRPNG(otpauth),
 		Issuer:            mfaIssuer,
 		Account:           account,
 		Digits:            digits,
@@ -175,18 +178,9 @@ func mfaEnrollmentVerifyHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !validateTOTP(code, verifyCtx.secret, time.Now(), verifyCtx.period, verifyCtx.skew, verifyCtx.digits) {
+	counter, matched := validateTOTP(code, verifyCtx.secret, time.Now(), verifyCtx.period, verifyCtx.skew, verifyCtx.digits)
+	if !matched {
 		mfaError(w, http.StatusUnauthorized, "invalid code")
-		return
-	}
-
-	if err := markMFASecretVerified(user.ID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			mfaError(w, http.StatusConflict, "enrollment missing")
-			return
-		}
-		log.Printf("mfa verify: mark verified failed: %v", err)
-		mfaError(w, http.StatusInternalServerError, "verification save failed")
 		return
 	}
 
@@ -196,9 +190,13 @@ func mfaEnrollmentVerifyHandler(w http.ResponseWriter, r *http.Request) {
 		mfaError(w, http.StatusInternalServerError, "recovery generation failed")
 		return
 	}
-	if err := persistHashedRecoveryCodes(user.ID, recoveryCodes); err != nil {
-		log.Printf("mfa verify: storing recovery codes failed: %v", err)
-		mfaError(w, http.StatusInternalServerError, "recovery persistence failed")
+	if err := markMFASecretVerified(user.ID, verifyCtx.sealed, counter, recoveryCodes); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			mfaError(w, http.StatusConflict, "enrollment missing")
+			return
+		}
+		log.Printf("mfa verify: mark verified failed: %v", err)
+		mfaError(w, http.StatusInternalServerError, "verification save failed")
 		return
 	}
 
@@ -244,12 +242,14 @@ func mfaChallengeVerifyHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !validated {
-		mfaError(w, http.StatusUnauthorized, "invalid or expired code")
+		mfaError(w, http.StatusUnauthorized, "Unable to verify this code. Wait for a new authenticator code or use an unused recovery code.")
 		return
 	}
 
-	if err := touchMFALastUsed(user.ID); err != nil {
-		log.Printf("mfa challenge: touch last used failed for %s (%s): %v", claims.Username, claims.UUID, err)
+	if recoveryUsed {
+		if err := touchMFALastUsed(user.ID); err != nil {
+			log.Printf("mfa challenge: touch last used failed for %s (%s): %v", claims.Username, claims.UUID, err)
+		}
 	}
 
 	if err := setSessionCookie(w, claims.UUID, claims.Username); err != nil {
@@ -320,7 +320,7 @@ func loadMFAEnrollmentVerificationContext(w http.ResponseWriter, userID int) (mf
 	}
 
 	digits, period, skew := mfaTimingFromRecord(rec)
-	return mfaVerificationContext{secret: secret, digits: digits, period: period, skew: skew}, true
+	return mfaVerificationContext{sealed: rec.SecretEnc.String, secret: secret, digits: digits, period: period, skew: skew}, true
 }
 
 func mfaTimingFromRecord(rec MFARecord) (int, int, int) {
@@ -337,14 +337,6 @@ func mfaTimingFromRecord(rec MFARecord) (int, int, int) {
 		skew = 0
 	}
 	return digits, period, skew
-}
-
-func persistHashedRecoveryCodes(userID int, recoveryCodes []string) error {
-	hashed := make([]string, 0, len(recoveryCodes))
-	for _, rc := range recoveryCodes {
-		hashed = append(hashed, hashRecoveryCode(rc))
-	}
-	return replaceMFARecoveryCodes(userID, hashed)
 }
 
 func resolveMFASessionUsername(r *http.Request, user User, fallbackUUID string) string {
@@ -400,6 +392,7 @@ func loadMFAChallengeVerificationContext(w http.ResponseWriter, userID int, clai
 	}
 
 	return mfaVerificationContext{
+		sealed: rec.SecretEnc.String,
 		secret: secret,
 		digits: digits,
 		period: period,
@@ -415,15 +408,18 @@ func validateMFAChallengeCode(
 	claims pendingMFAClaims,
 ) (bool, bool, bool) {
 	normalized := normalizeMFACode(rawCode)
-	validated := verifyCtx.secret != "" &&
-		normalized != "" &&
-		validateTOTP(normalized, verifyCtx.secret, time.Now(), verifyCtx.period, verifyCtx.skew, verifyCtx.digits)
-
-	recoveryUsed := false
-	if validated {
-		return true, recoveryUsed, true
+	if verifyCtx.secret != "" && normalized != "" {
+		counter, matched := validateTOTP(normalized, verifyCtx.secret, time.Now(), verifyCtx.period, verifyCtx.skew, verifyCtx.digits)
+		if matched {
+			consumed, err := consumeMFACounter(userID, verifyCtx.sealed, counter)
+			if err != nil {
+				log.Print("mfa challenge: could not persist authenticator use")
+				mfaError(w, http.StatusInternalServerError, "verification save failed")
+				return false, false, false
+			}
+			return consumed, false, true
+		}
 	}
-
 	hashed := hashRecoveryCode(rawCode)
 	consumed, err := consumeMFARecoveryCode(userID, hashed)
 	if err != nil {
@@ -431,12 +427,7 @@ func validateMFAChallengeCode(
 		mfaError(w, http.StatusInternalServerError, "recovery validation failed")
 		return false, false, false
 	}
-	if consumed {
-		validated = true
-		recoveryUsed = true
-	}
-
-	return validated, recoveryUsed, true
+	return consumed, consumed, true
 }
 
 func remainingRecoveryCodeCount(userID int, claims pendingMFAClaims) int {

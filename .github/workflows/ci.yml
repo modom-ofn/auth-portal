@@ -79,6 +79,12 @@ jobs:
       - name: Test
         run: go test ./...
 
+      - name: Verify MFA replay protection on disposable PostgreSQL
+        run: |
+          export MFA_TEST_POSTGRES_IMAGE="$(awk 'NR==1 {print $2}' ../postgres/Dockerfile)"
+          test -n "$MFA_TEST_POSTGRES_IMAGE"
+          go test -count=1 -run '^TestMFAReplayPostgres$' .
+
   admin-smoke:
     name: Admin smoke tests
     runs-on: ubuntu-latest
@@ -97,8 +103,8 @@ jobs:
       - name: Validate Compose and environment templates
         run: node scripts/check-templates.mjs
 
-      - name: Test platform selection and Grype review boundaries
-        run: node --test scripts/select-platform-digest.test.mjs scripts/verify-grype.test.mjs
+      - name: Test platform selection and security review boundaries
+        run: node --test scripts/select-platform-digest.test.mjs scripts/verify-grype.test.mjs scripts/audit-secret-history.test.mjs
 
       - name: Validate release notes and links
         run: node scripts/render-release-notes.mjs > "$RUNNER_TEMP/release-notes.md"
@@ -117,9 +123,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Select manual comparison range
+        if: github.event_name == 'workflow_dispatch'
+        id: range
+        run: bash scripts/secret-scan-base.sh manual
+
+      # Leave PR and push ranges to the action's event-specific handling.
       - name: Scan with TruffleHog
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
         with:
+          version: '3.101.0'
+          base: ${{ steps.range.outputs.base }}
+          head: ${{ steps.range.outputs.head }}
           extra_args: --results=verified,unknown
 
   container-build:
