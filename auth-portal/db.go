@@ -297,6 +297,7 @@ CREATE TABLE IF NOT EXISTS user_mfa (
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE user_mfa ADD COLUMN IF NOT EXISTS last_used_counter BIGINT;
 CREATE INDEX IF NOT EXISTS idx_user_mfa_verified ON user_mfa (is_verified);
 `,
 		`

@@ -70,10 +70,10 @@ func defaultMFAMetadata() (int, int, int) {
 	return defaultMFADigits, defaultMFAPeriodSeconds, defaultMFADriftSteps
 }
 
-func validateTOTP(code string, secret string, now time.Time, period, skew, digits int) bool {
+func validateTOTP(code string, secret string, now time.Time, period, skew, digits int) (int64, bool) {
 	code = strings.TrimSpace(code)
 	if code == "" {
-		return false
+		return 0, false
 	}
 
 	if period <= 0 {
@@ -89,16 +89,16 @@ func validateTOTP(code string, secret string, now time.Time, period, skew, digit
 		digits = 10
 	}
 	if len(code) != digits {
-		return false
+		return 0, false
 	}
 	if strings.IndexFunc(code, func(r rune) bool { return r < '0' || r > '9' }) != -1 {
-		return false
+		return 0, false
 	}
 
 	normalizedSecret := strings.ToUpper(strings.ReplaceAll(secret, " ", ""))
 	key, err := base32NoPadding.DecodeString(normalizedSecret)
 	if err != nil {
-		return false
+		return 0, false
 	}
 
 	timestep := now.Unix() / int64(period)
@@ -109,10 +109,10 @@ func validateTOTP(code string, secret string, now time.Time, period, skew, digit
 		}
 		otp := hotpValue(key, counter, digits)
 		if otp == code {
-			return true
+			return counter, true
 		}
 	}
-	return false
+	return 0, false
 }
 
 func hotpValue(secret []byte, counter int64, digits int) string {

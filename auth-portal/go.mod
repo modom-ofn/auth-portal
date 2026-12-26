@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
+	github.com/boombuler/barcode v1.2.0
 	github.com/go-ldap/ldap/v3 v3.4.15
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/gorilla/mux v1.8.1

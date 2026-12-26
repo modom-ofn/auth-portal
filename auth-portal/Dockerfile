@@ -42,6 +42,7 @@ COPY --from=build --chown=65532:65532 /out/auth-portal /app/auth-portal
 COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --chown=65532:65532 templates ./templates
 COPY --chown=65532:65532 static ./static
+COPY barcode-LICENSE.txt /app/licenses/barcode-LICENSE.txt
 
 USER 65532:65532
 

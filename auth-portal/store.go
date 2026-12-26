@@ -300,6 +300,7 @@ ON CONFLICT (user_id) DO UPDATE
        issued_at      = now(),
        verified_at    = NULL,
        last_used_at   = NULL,
+       last_used_counter = NULL,
        updated_at     = now()
 `, userID, strings.TrimSpace(sealedSecret), strings.TrimSpace(algo), digits, period, drift); err != nil {
 		return err
@@ -326,7 +327,7 @@ UPDATE users
 }
 
 // markMFASecretVerified flags the stored MFA secret as verified and enables MFA.
-func markMFASecretVerified(userID int) error {
+func markMFASecretVerified(userID int, sealed string, counter int64, recoveryCodes []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
 
@@ -340,9 +341,10 @@ func markMFASecretVerified(userID int) error {
 UPDATE user_mfa
    SET is_verified = TRUE,
        verified_at = now(),
+       last_used_counter = $3,
        updated_at  = now()
- WHERE user_id = $1
-`, userID)
+ WHERE user_id = $1 AND secret_enc = $2 AND NOT is_verified
+`, userID, sealed, counter)
 	if err != nil {
 		return err
 	}
@@ -363,19 +365,14 @@ UPDATE users
 		return err
 	}
 
+	if err := replaceMFARecoveryCodes(ctx, tx, userID, recoveryCodes); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
-// replaceMFARecoveryCodes swaps in a new set of hashed recovery codes for the user.
-func replaceMFARecoveryCodes(userID int, hashedCodes []string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
-	defer cancel()
-
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
+func replaceMFARecoveryCodes(ctx context.Context, tx *sql.Tx, userID int, recoveryCodes []string) error {
+	var err error
 
 	if _, err = tx.ExecContext(ctx, `
 DELETE FROM user_mfa_recovery_codes
@@ -384,8 +381,8 @@ DELETE FROM user_mfa_recovery_codes
 		return err
 	}
 
-	for _, hash := range hashedCodes {
-		hash = strings.TrimSpace(hash)
+	for _, code := range recoveryCodes {
+		hash := hashRecoveryCode(code)
 		if hash == "" {
 			continue
 		}
@@ -406,7 +403,7 @@ UPDATE users
 		return err
 	}
 
-	return tx.Commit()
+	return nil
 }
 
 // consumeMFARecoveryCode marks a recovery code as used. It returns true when a code was consumed.
@@ -472,6 +469,24 @@ func userHasMFAEnabled(mediaUUID, username string) (bool, error) {
 		return false, err
 	}
 	return enabled, nil
+}
+
+// The conditional update serializes concurrent claims, including across replicas.
+// Match the encrypted enrollment too, so a pending reset invalidates stale reads.
+func consumeMFACounter(userID int, sealed string, counter int64) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+	result, err := db.ExecContext(ctx, `
+UPDATE user_mfa
+   SET last_used_counter = $3, last_used_at = now(), updated_at = now()
+ WHERE user_id = $1 AND secret_enc = $2 AND is_verified
+   AND (last_used_counter IS NULL OR last_used_counter < $3)
+`, userID, sealed, counter)
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n == 1, err
 }
 
 func touchMFALastUsed(userID int) error {

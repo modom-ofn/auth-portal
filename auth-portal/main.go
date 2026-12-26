@@ -29,8 +29,8 @@ import (
 
 // appVersion is the application version string. Override at build time via:
 //
-//	go build -ldflags "-X main.appVersion=v2.0.8"
-var appVersion = "v2.0.8"
+//	go build -ldflags "-X main.appVersion=v2.0.9"
+var appVersion = "v2.0.9"
 
 const oidcAuthorizePath = "/oidc/authorize"
 
@@ -48,13 +48,13 @@ var (
 	plexServerName                         = envOr("PLEX_SERVER_NAME", "")
 	embyServerURL                          = envOr("EMBY_SERVER_URL", "http://localhost:8096")
 	embyAppName                            = envOr("EMBY_APP_NAME", "AuthPortal")
-	embyAppVersion                         = envOr("EMBY_APP_VERSION", "2.0.8")
+	embyAppVersion                         = envOr("EMBY_APP_VERSION", "2.0.9")
 	embyAPIKey                             = envOr("EMBY_API_KEY", "")
 	embyOwnerUsername                      = envOr("EMBY_OWNER_USERNAME", "")
 	embyOwnerID                            = envOr("EMBY_OWNER_ID", "")
 	jellyfinServerURL                      = envOr("JELLYFIN_SERVER_URL", "http://localhost:8096")
 	jellyfinAppName                        = envOr("JELLYFIN_APP_NAME", "AuthPortal")
-	jellyfinAppVersion                     = envOr("JELLYFIN_APP_VERSION", "2.0.8")
+	jellyfinAppVersion                     = envOr("JELLYFIN_APP_VERSION", "2.0.9")
 	jellyfinAPIKey                         = envOr("JELLYFIN_API_KEY", "")
 	mediaServerSelection                   = strings.TrimSpace(os.Getenv("MEDIA_SERVER"))
 	mediaProviderKey, mediaProviderDisplay = resolveProviderSelection(mediaServerSelection)
@@ -620,7 +620,7 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 
 		// Global CSP (the /auth/forward response can set its own relaxed CSP for inline JS)
 		w.Header().Set("Content-Security-Policy",
-			"default-src 'self'; img-src 'self' data: https://plex.tv https://api.qrserver.com; style-src 'self' 'unsafe-inline'; script-src 'self'")
+			"default-src 'self'; img-src 'self' data: https://plex.tv; style-src 'self' 'unsafe-inline'; script-src 'self'")
 
 		// HSTS only if base URL is HTTPS or you know you're behind TLS
 		if strings.HasPrefix(strings.ToLower(appBaseURL), "https://") || forceHSTS {

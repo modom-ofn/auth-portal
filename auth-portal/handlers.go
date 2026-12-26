@@ -757,6 +757,7 @@ func mfaChallengePage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 func mfaEnrollPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	uname := strings.TrimSpace(usernameFrom(r.Context()))
 	if uname == "" {
 		http.Redirect(w, r, providers.PostAuthRedirectHome, http.StatusFound)

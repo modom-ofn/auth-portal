@@ -104,9 +104,8 @@ The edge workflow runs only for `next`, so a `main` merge does not publish edge
 images either. A release-drafter configuration file alone does not execute a
 release workflow or change the application version.
 
-The dev maintenance PR combines backward-compatible dependency/security maintenance with
-**v2.0.8 patch release preparation**. It sets `VERSION`, the local-build fallback,
-and provider client-version defaults to 2.0.8. Merging it completes release
+The MFA maintenance PR includes **v2.0.9 patch release preparation**. It sets `VERSION`, the local-build fallback,
+and provider client-version defaults to 2.0.9. Merging it completes release
 preparation; tagging the reviewed merge commit is still a separate step.
 Docker builds can override the display version through `APP_VERSION` without
 creating a release (for example, temporary UAT images).
@@ -125,10 +124,10 @@ creating a release (for example, temporary UAT images).
 5. Published tags and release assets are never moved or replaced. Corrections
    require a new version.
 
-For a stable v2.0.8 release, successful publication would create the GitHub
-Release `AuthPortal v2.0.8` with reviewed and generated notes, SBOM, scan reports, and
-checksums. Both Docker Hub and GHCR would receive `v2.0.8`, `v2.0`, `v2`, and
-`latest`; the existing exact `v2.0.7` tag and release remain intact. Publication
+For a stable v2.0.9 release, successful publication would create the GitHub
+Release `AuthPortal v2.0.9` with reviewed and generated notes, SBOM, scan reports, and
+checksums. Both Docker Hub and GHCR would receive `v2.0.9`, `v2.0`, `v2`, and
+`latest`. The existing exact `v2.0.8` tag and release remain intact. Publication
 is conditional on the workflow gates succeeding. A failed run can leave
 candidate images or partially completed publication; inspect the run before
 recovery rather than assuming that all registries/releases changed together.
